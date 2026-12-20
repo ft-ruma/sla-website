@@ -35,10 +35,10 @@ export function PageHero({ title, intro, kicker, children }: {
       <div className="rise relative mx-auto max-w-6xl px-4 pt-9 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
         {kicker && (
           <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-bold tracking-[0.14em] uppercase ring-1 ring-white/20 backdrop-blur-sm">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden /> {kicker}
+            <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden /> {kicker}
           </p>
         )}
-        <h1 className="display max-w-4xl text-[2.25rem] text-balance sm:text-5xl lg:text-6xl">{title}</h1>
+        <h1 className="display max-w-4xl text-[2.25rem] text-balance sm:text-5xl lg:text-6xl ta:text-[1.75rem] sm:ta:text-4xl lg:ta:text-5xl">{title}</h1>
         {intro && <p className="mt-3 max-w-2xl leading-relaxed text-white/75 text-pretty sm:text-lg">{intro}</p>}
         {children && <div className="mt-8">{children}</div>}
       </div>

@@ -50,9 +50,9 @@ function SectionBar({ n, title, side, dark = false }: { n: string; title: string
 function BigTitle({ n, title, action, tone = "light", compact = false }: { n: string; title: string; action?: React.ReactNode; tone?: "light" | "dark"; compact?: boolean }) {
   return (
     <div className="reveal mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-8">
-      <h2 className="flex items-start gap-3 sm:gap-4">
-        <span className="num mt-1 text-base text-accent sm:text-lg">{n}</span>
-        <span className={`display ${compact ? "text-3xl sm:text-4xl" : "text-[2rem] sm:text-5xl"} ${tone === "dark" ? "text-white" : "text-ink"}`}>{title}</span>
+      <h2 className="flex min-w-0 items-start gap-3 sm:gap-4">
+        <span className="num mt-1 shrink-0 text-base text-accent sm:text-lg">{n}</span>
+        <span className={`display min-w-0 ${compact ? "text-3xl sm:text-4xl ta:text-[1.3rem] sm:ta:text-3xl" : "text-[2rem] sm:text-5xl ta:text-[1.15rem] sm:ta:text-4xl"} ${tone === "dark" ? "text-white" : "text-ink"}`}>{title}</span>
       </h2>
       {action}
     </div>
@@ -114,13 +114,13 @@ export default async function Home({ params }: LangParams) {
         <p aria-hidden className="display text-outline pointer-events-none absolute -right-4 -bottom-4 text-[6rem] leading-none select-none sm:text-[10rem] lg:-bottom-8 lg:text-[15rem]">SLA</p>
 
         <Container className="relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.35fr_1fr] lg:py-20">
-          <div className="rise flex flex-col items-start">
+          <div className="rise flex min-w-0 flex-col items-start">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-bold tracking-[0.14em] uppercase ring-1 ring-white/20 backdrop-blur-sm">
-              <span className="live-dot size-1.5 rounded-full bg-accent" /> {hero.kicker}
+              <span className="live-dot size-1.5 shrink-0 rounded-full bg-accent" /> {hero.kicker}
             </p>
-            <h1 className="display mt-5 max-w-3xl text-[2.4rem] sm:text-6xl lg:text-[4.6rem]">
+            <h1 className="display mt-5 max-w-3xl text-[2.4rem] sm:text-6xl lg:text-[4.6rem] ta:text-[1.75rem] sm:ta:text-5xl xl:ta:text-[3.5rem]">
               {words.slice(0, cut).join(" ")}{" "}
-              {cut < words.length && <span className="text-fire inline-block pr-[0.12em] whitespace-nowrap">{words.slice(cut).join(" ")}</span>}
+              {cut < words.length && <span className="text-fire inline-block pr-[0.12em] whitespace-nowrap ta:whitespace-normal">{words.slice(cut).join(" ")}</span>}
             </h1>
             <p className="mt-5 max-w-xl leading-relaxed text-white/75 text-pretty sm:text-lg">{hero.text}</p>
             <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
@@ -214,8 +214,8 @@ export default async function Home({ params }: LangParams) {
                   <span className="num text-lg text-ink/25 transition group-hover:text-white/40 sm:text-xl">0{i + 1}</span>
                 </span>
                 <span className="mt-4 flex items-end justify-between gap-2">
-                  <span className="display min-w-0 text-[1.15rem] sm:text-2xl lg:text-3xl">{t[NAV_LABEL[key] as keyof typeof t]}</span>
-                  <ArrowUpRight className="mb-0.5 size-5 shrink-0 transition duration-300 group-hover:rotate-45 group-hover:text-accent" aria-hidden />
+                  <span className="display min-w-0 text-[1.15rem] sm:text-2xl lg:text-3xl ta:text-[0.85rem] sm:ta:text-xl lg:ta:text-2xl">{t[NAV_LABEL[key] as keyof typeof t]}</span>
+                  <ArrowUpRight className="mb-0.5 size-5 shrink-0 max-sm:ta:hidden transition duration-300 group-hover:rotate-45 group-hover:text-accent" aria-hidden />
                 </span>
               </Link>
             </li>
@@ -257,21 +257,21 @@ export default async function Home({ params }: LangParams) {
             <a href={portal.athlete(lang)} className="reveal glow group relative flex min-h-64 flex-col gap-3 overflow-hidden rounded-[1.75rem] bg-linear-to-br from-[#ff7a1a] to-[#c2410c] p-7">
               <UserRound aria-hidden className="absolute -right-6 -bottom-6 size-36 text-white/10 transition duration-500 group-hover:scale-110" />
               <span className="grid size-12 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/30"><UserRound className="size-6" aria-hidden /></span>
-              <h3 className="display text-3xl">{t.athleteCard}</h3>
+              <h3 className="display text-3xl ta:text-xl xl:ta:text-2xl">{t.athleteCard}</h3>
               <p className="flex-1 text-white/85">{t.athleteCardText}</p>
               <span className="inline-flex items-center gap-2 self-start rounded-full bg-white px-5 py-3 text-sm font-bold text-[#c2410c]">{t.registerAthlete} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
             </a>
             <a href={portal.coach(lang)} className="reveal glow group relative flex min-h-64 flex-col gap-3 overflow-hidden rounded-[1.75rem] bg-linear-to-br from-[#3b3dff] to-[#0405b8] p-7">
               <ClipboardCheck aria-hidden className="absolute -right-6 -bottom-6 size-36 text-white/10 transition duration-500 group-hover:scale-110" />
               <span className="grid size-12 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/30"><ClipboardCheck className="size-6" aria-hidden /></span>
-              <h3 className="display text-3xl">{t.coachCard}</h3>
+              <h3 className="display text-3xl ta:text-xl xl:ta:text-2xl">{t.coachCard}</h3>
               <p className="flex-1 text-white/85">{t.coachCardText}</p>
               <span className="inline-flex items-center gap-2 self-start rounded-full bg-white px-5 py-3 text-sm font-bold text-brand">{t.registerCoach} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
             </a>
             <Link href={`/${lang}/sign-in`} className="reveal glow group relative flex min-h-64 flex-col gap-3 overflow-hidden rounded-[1.75rem] bg-white/[0.06] p-7 ring-1 ring-white/15 backdrop-blur-xl sm:col-span-2 lg:col-span-1">
               <LogIn aria-hidden className="absolute -right-6 -bottom-6 size-36 text-white/[0.06] transition duration-500 group-hover:scale-110" />
               <span className="grid size-12 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20"><LogIn className="size-6" aria-hidden /></span>
-              <h3 className="display text-3xl">{t.signInTitle}</h3>
+              <h3 className="display text-3xl ta:text-xl xl:ta:text-2xl">{t.signInTitle}</h3>
               <p className="flex-1 text-white/70">{t.signInFirstTime}</p>
               <span className="inline-flex items-center gap-2 self-start rounded-full bg-accent px-5 py-3 text-sm font-bold text-white">{t.signIn} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
             </Link>

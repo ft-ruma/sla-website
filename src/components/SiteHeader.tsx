@@ -21,7 +21,7 @@ export function SiteHeader({ lang, t, notice }: { lang: Lang; t: Dict; notice?: 
       </a>
       <div className="site-header-bar">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-[4.5rem]">
-          <Link href={`/${lang}`} className="site-brand flex min-w-0 items-center gap-2.5 lg:shrink-0">
+          <Link href={`/${lang}`} aria-label={t.siteName} className="site-brand flex min-w-0 items-center gap-2.5 lg:shrink-0">
             <Image src="/brand/sla-logo.png" alt="" width={44} height={44} priority className="site-brand-mark size-9 shrink-0 sm:size-10 lg:size-11" />
             <span className="site-brand-text flex min-w-0 flex-col leading-none">
               <span className="truncate text-[0.95rem] font-extrabold tracking-tight text-ink sm:text-lg">{t.siteName}</span>
@@ -36,9 +36,9 @@ export function SiteHeader({ lang, t, notice }: { lang: Lang; t: Dict; notice?: 
               <LanguageLinks lang={lang} label={t.language} />
             </div>
             <div className="hidden lg:block">
-              <Link href={`/${lang}/sign-in`} className="tap site-header-ghost gap-1.5" aria-label={t.signIn}>
+              <Link href={`/${lang}/sign-in`} className="tap site-header-ghost gap-1.5" aria-label={t.signIn} title={t.signIn}>
                 <LogIn className="size-4" aria-hidden />
-                <span className="hidden xl:inline">{t.signIn}</span>
+                <span className="hidden xl:inline ta:hidden">{t.signIn}</span>
               </Link>
             </div>
             <a href={portal.home(lang)} className="tap site-header-cta">{t.register}</a>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* ta:… applies only on Tamil pages, where words run much wider than in English. */
+@custom-variant ta (&:is(html:lang(ta) *));
+
 /* Modern public site: white and warm-grey canvas, black type, orange as the
    action colour, soft rounded corners. SLA blue stays on the logo and links. */
 @theme inline {
@@ -1605,4 +1608,34 @@ html.lenis, html.lenis body { height: auto; }
 body:has(.portal) > footer, body:has(.portal) footer.no-print { display: none; }
 @media (min-width: 1024px) {
   .portal { background: linear-gradient(90deg, #0f2257 0 16rem, var(--p-canvas) 16rem); }
+}
+
+/* ═══ Tamil ═══════════════════════════════════════════════════════════
+   Tamil words are wider and taller than English ones. Letter-spacing pulls
+   vowel signs away from their consonants, short lines clip the loops below
+   the baseline, and the menu needs a tighter row to fit the bar. */
+html:lang(ta) body :not(input) { letter-spacing: 0; }
+/* Keep words whole: tables scroll sideways instead of splitting a heading, and
+   only a word longer than its whole line may break. */
+html:lang(ta) body { overflow-wrap: break-word; word-break: normal; }
+html:lang(ta) body .display { line-height: 1.3; overflow-wrap: break-word; }
+/* The gradient only paints inside the box, so give the descenders room. */
+html:lang(ta) .display.text-fire,
+html:lang(ta) .display .text-fire { padding-bottom: 0.2em; margin-bottom: -0.2em; }
+html:lang(ta) .scroll-index a { line-height: 1.3; }
+html:lang(ta) .site-brand-text > span { line-height: 1.35; }
+html:lang(ta) .site-brand-text > span + span { margin-top: 0; }
+@media (min-width: 1024px) {
+  html:lang(ta) .site-brand-text > span:first-child { font-size: 1rem; }
+  html:lang(ta) .site-header .site-main-link { padding: 0 0.5rem; font-size: 0.85rem; }
+  html:lang(ta) .site-header .site-main-link.is-active::after,
+  html:lang(ta) .site-header .site-main-link[aria-current="page"]::after { left: 0.5rem; right: 0.5rem; }
+}
+/* Small laptops: the logo stands alone so the whole menu fits. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html:lang(ta) .site-brand-text { display: none; }
+}
+@media (max-width: 639.98px) {
+  html:lang(ta) main .card h3 { font-size: 0.9rem; }
+  html:lang(ta) main dt { font-size: 0.8rem; }
 }

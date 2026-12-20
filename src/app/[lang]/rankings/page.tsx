@@ -29,9 +29,18 @@ export async function generateMetadata({ params }: Props) {
 const CATEGORY_ORDER = ["sprints", "hurdles", "middle_distance", "long_distance", "marathon", "race_walk", "jumps", "throws", "combined", "relays"];
 const known = new Set(EVENTS.map((e) => e.code));
 
+/** Tamil names for events that are in the register but not in EVENTS. */
+const REGISTER_EVENTS_TA: Record<string, string> = {
+  "3000m": "3000 மீ",
+  "4x400mX": "4×400 மீ கலப்பு அஞ்சல் ஓட்டம்",
+  HM: "அரை மரதன் (21 கி.மீ)",
+  RW: "நடை ஓட்டம்",
+  XC: "குறுக்குவெளி ஓட்டம்",
+};
+
 /** The website's translated event name, or the register's English one. */
 const eventName = (lang: Lang, code: string, fallback: string) =>
-  EVENTS.find((e) => e.code === code)?.name[lang] ?? fallback;
+  EVENTS.find((e) => e.code === code)?.name[lang] ?? (lang === "ta" ? REGISTER_EVENTS_TA[code] : undefined) ?? fallback;
 
 const MEDAL = ["bg-gold text-night", "bg-black/15 text-night", "bg-accent text-white"];
 
@@ -71,7 +80,7 @@ export default async function RankingsPage({ params, searchParams }: Props) {
         <nav aria-label={t.rankingsTitle} className="flex w-fit gap-1 rounded-full bg-black/[0.05] p-1">
           {([["athletes", t.rankTabAthletes, UserRound], ["coaches", t.rankTabCoaches, ClipboardCheck]] as const).map(([v, text, Icon]) => (
             <Link key={v} href={href({ view: v })} aria-current={view === v ? "page" : undefined}
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-ink/70 transition hover:text-ink aria-[current=page]:bg-night aria-[current=page]:text-white">
+              className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-ink/70 max-sm:ta:px-3 max-sm:ta:text-xs transition hover:text-ink aria-[current=page]:bg-night aria-[current=page]:text-white">
               <Icon className="size-4" aria-hidden /> {text}
             </Link>
           ))}
