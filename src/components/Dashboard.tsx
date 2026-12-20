@@ -493,7 +493,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
             <form action={act.withdrawMark}>
               <Hidden lang={lang} slaaId={slaaId} />
               <input type="hidden" name="markId" value={waiting.id} />
-              <button className="text-xs font-bold text-brand underline underline-offset-2">{t.dashWithdraw}</button>
+              <button className="min-h-11 px-1 text-sm font-bold text-brand underline underline-offset-2 lg:min-h-0 lg:text-xs">{t.dashWithdraw}</button>
             </form>
           </div>
         )}
@@ -516,7 +516,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
     .slice(0, 6);
   const strength = d.events
     .filter((e) => e.place && e.field)
-    .map((e) => ({ label: eventLabel(lang, e.code), place: e.place!, field: e.field!, top: fill(t.dashTopPct, { pct: String(topPercent(e.place!, e.field!)) }) }))
+    .map((e) => ({ code: e.code, label: eventLabel(lang, e.code), place: e.place!, field: e.field!, top: fill(t.dashTopPct, { pct: String(topPercent(e.place!, e.field!)) }) }))
     .sort((a, b) => a.place / a.field - b.place / b.field);
   const eventCodes = [...new Set([...d.events.map((e) => e.code), ...EVENTS.map((e) => e.code)])];
   const year = new Date().getFullYear();
@@ -534,7 +534,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   if (best) insights.push(fill(t.dashInsightBest, { event: eventLabel(lang, best.code), pct: String(topPercent(best.place!, best.field!)) }));
   if (trendChange) insights.push(fill(t.dashInsightImprove, { event: eventLabel(lang, trendEvent!.e.code), delta: trendChange.text }));
 
-  const radarRows = strength.slice(0, 6).map((r) => ({ label: r.label.replace(/\s.*/, "").slice(0, 8), value: standing(r.place, r.field) }));
+  const radarRows = strength.slice(0, 6).map((r) => ({ label: r.code, value: standing(r.place, r.field) }));
   const markSlices = [
     { label: t.dashStatus_approved, value: d.marks.filter((m) => m.status === "approved").length, color: "#16a34a" },
     { label: t.dashStatus_pending, value: d.marks.filter((m) => m.status === "pending").length, color: "#f59e0b" },
@@ -548,6 +548,10 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
         <SectionHead id={`perf-${d.slaa_id}`} kicker={t.dashNavPerformance} title={t.dashEventsTitle}
           intro={t.dashEventsIntro} icon={<Trophy className="size-5" aria-hidden />} />
 
+        <a href={`#send-${d.slaa_id}`} className={`${BUTTON} w-full sm:w-auto sm:self-start lg:hidden`}>
+          <Send className="size-4" aria-hidden /> {t.dashSendMark}
+        </a>
+
         {insights.length > 0 && (
           <div className="hub-insight-strip">
             {insights.slice(0, 3).map((tip) => (
@@ -556,14 +560,14 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           </div>
         )}
 
-        <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-          <div className={`${PANEL} min-h-72`}>
+        <div className="grid gap-5 md:max-lg:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.55fr_1fr]">
+          <div className={`${PANEL} sm:min-h-72`}>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold">{t.dashPerformanceTrend}</h3>
                 <p className="text-xs text-muted">{t.dashTrendPick}</p>
               </div>
-              <div className="flex flex-col items-end gap-1">
+              <div className="flex gap-x-2 gap-y-1 max-lg:flex-wrap max-lg:items-center lg:flex-col lg:items-end">
                 {trendEvent && <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand">{eventLabel(lang, trendEvent.e.code)}</span>}
                 {trendChange && (
                   <span className={`text-xs font-bold ${trendChange.better ? "text-emerald-600" : "text-clay"}`}>
@@ -584,7 +588,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           <div className={PANEL}>
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h3 className="text-base font-bold">{t.dashActivityTitle}</h3>
-              <a href={`#send-${d.slaa_id}`} className={LINK}>{t.dashViewAll}</a>
+              <a href={`#send-${d.slaa_id}`} className={`${LINK} inline-flex min-h-11 items-center lg:min-h-0`}>{t.dashViewAll}</a>
             </div>
             {activity.length ? (
               <ol className="flex flex-col">
@@ -607,7 +611,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           <div className={PANEL}>
             <h3 className="text-base font-bold">{t.dashStrengthTitle}</h3>
             <p className="mt-1 mb-3 text-sm text-muted">{t.dashRadarHint}</p>
@@ -692,7 +696,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
                       <form action={act.cancelCoachRequest}>
                         <Hidden lang={lang} slaaId={d.slaa_id} />
                         <input type="hidden" name="link" value={c.link} />
-                        <button className={`${SMALL} h-7 px-0 underline underline-offset-2 hover:text-accent`}>{t.dashCancelRequest}</button>
+                        <button className={`${SMALL} min-h-11 px-0 lg:h-7 lg:min-h-0 underline underline-offset-2 hover:text-accent`}>{t.dashCancelRequest}</button>
                       </form>
                     )}
                   </div>
@@ -721,7 +725,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           {hits && (hits.length ? (
             <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line">
               {hits.map((h) => (
-                <li key={h.slaa_id} className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 text-sm">
+                <li key={h.slaa_id} className="flex flex-col gap-3 bg-white px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="flex items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-line text-xs font-black">{initials(h.name)}</span>
                     <span>
@@ -733,7 +737,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
                       </span>
                     </span>
                   </span>
-                  <span className="flex gap-2">
+                  <span className="dash-pair shrink-0">
                     {active.length > 0 && (
                       <form action={act.requestCoach}>
                         <Hidden lang={lang} slaaId={d.slaa_id} />
@@ -783,7 +787,33 @@ function Leaderboard({ lang, t, c }: { lang: Lang; t: Dict; c: CoachView }) {
     });
   const podium = ["bg-gold text-night", "bg-black/15 text-night", "bg-[#a0541f] text-white"];
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Phones and small tablets: each athlete is a row with name, event and place, nothing off-screen */}
+    <ol className="flex flex-col divide-y divide-line md:hidden">
+      {rows.map(({ a, e }, i) => (
+        <li key={a.link} className="flex items-center gap-3 py-3.5 text-sm first:pt-0 last:pb-0">
+          <span className={`grid size-8 shrink-0 place-items-center rounded-full font-black tabular-nums ${i < 3 ? podium[i] : "bg-black/[0.05] text-muted"}`}>{i + 1}</span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-baseline justify-between gap-3">
+              <strong className="min-w-0 truncate text-base">{a.name}</strong>
+              <span className="shrink-0 font-mono text-base font-extrabold">{e?.pb ?? "—"}</span>
+            </p>
+            <p className="flex items-baseline justify-between gap-3 text-muted">
+              <span className="min-w-0 truncate">{e ? eventLabel(lang, e.code) : "—"}</span>
+              {e?.place && e.field && (
+                <span className="shrink-0"><strong className="text-ink">#{e.place}</strong> · {fill(t.dashTopPct, { pct: String(topPercent(e.place, e.field)) })}</span>
+              )}
+            </p>
+            {e?.place && e.field && (
+              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                <span className="block h-full rounded-full bg-accent" style={{ width: `${standing(e.place, e.field) * 100}%` }} />
+              </span>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <div className="overflow-x-auto max-md:hidden">
       <table className="w-full text-left text-sm">
         <thead className="text-xs tracking-[0.14em] text-muted uppercase">
           <tr className="border-b border-ink">
@@ -819,6 +849,7 @@ function Leaderboard({ lang, t, c }: { lang: Lang; t: Dict; c: CoachView }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -851,7 +882,7 @@ function SquadInsights({ t, c }: { t: Dict; c: CoachView }) {
   const women = c.athletes.filter((a) => a.gender === "F").length;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid gap-5 md:grid-cols-[1.1fr_1fr]">
       <div className={PANEL}>
         <h3 className="text-xs font-bold tracking-[0.14em] text-muted uppercase">{t.dashGroupTitle}</h3>
         <div className="mt-4">
@@ -913,7 +944,7 @@ function PastAndTimeline({ lang, t, d, c }: { lang: Lang; t: Dict; d: Dashboard;
       <div className={`${PANEL} flex flex-col`}>
         <h3 className="flex items-center justify-between gap-3 text-xs font-bold tracking-[0.14em] text-muted uppercase">
           {t.dashPastTitle}
-          {waiting > 0 && <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs text-night tabular-nums">{fill(t.dashPastWaiting, { count: String(waiting) })}</span>}
+          {waiting > 0 && <span className="shrink-0 rounded-full bg-gold px-2.5 py-0.5 text-xs tracking-normal whitespace-nowrap text-night normal-case tabular-nums">{fill(t.dashPastWaiting, { count: String(waiting) })}</span>}
         </h3>
         <p className="mt-1 mb-3 text-sm text-muted">{t.dashPastHint}</p>
         {past.length ? (
@@ -940,11 +971,11 @@ function PastAndTimeline({ lang, t, d, c }: { lang: Lang; t: Dict; d: Dashboard;
                       </p>
                     )}
                   </div>
-                  {p.confirmed && <Badge tone="grey"><Check className="size-3.5" aria-hidden /> {t.dashPastConfirmed}</Badge>}
+                  {p.confirmed && <Badge tone="grey" narrow><Check className="size-3.5" aria-hidden /> {t.dashPastConfirmed}</Badge>}
                 </div>
                 {!p.confirmed && (
-                  <div className="flex flex-wrap items-center gap-2 pl-12">
-                    <span className="text-xs text-muted">{t.dashPastClaim}</span>
+                  <div className="flex flex-wrap items-center gap-2 sm:pl-12">
+                    <span className="text-xs text-muted max-sm:w-full">{t.dashPastClaim}</span>
                     {(["accept", "decline"] as const).map((decision) => (
                       <form key={decision} action={act.decideLink}>
                         <Hidden lang={lang} slaaId={d.slaa_id} />
@@ -973,8 +1004,18 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
     <section className="flex flex-col gap-5">
       <SectionHead id={`squad-${d.slaa_id}`} kicker={t.dashNavSquad} title={t.dashNeedsYou}
         icon={<Users className="size-5" aria-hidden />} />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-accent`}>
+      <nav className="portal-jump" aria-label={t.dashJumpTo}>
+        {([
+          ["requests", t.dashSumRequests, c.requests.length, true], ["marks", t.dashSumMarks, c.marks.length, true],
+          ["list", t.dashSumAthletes, c.athletes.length, false], ["past", t.dashKpiPast, c.past?.length ?? c.past_count, false],
+        ] as const).map(([key, label, count, todo]) => (
+          <a key={key} href={`#${key}-${d.slaa_id}`} className={todo && count ? "is-todo" : undefined}>
+            <strong>{count}</strong><span>{label}</span>
+          </a>
+        ))}
+      </nav>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div id={`requests-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-accent`}>
           <h3 className="flex items-center justify-between gap-3 font-bold">
             {t.dashRequestsTitle}
             <span className="rounded-full bg-night px-2.5 py-0.5 text-xs text-white tabular-nums">{c.requests.length}</span>
@@ -993,7 +1034,7 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
                       </span>
                     </span>
                   </span>
-                  <span className="flex gap-2">
+                  <span className="dash-pair">
                     {(["accept", "decline"] as const).map((decision) => (
                       <form key={decision} action={act.decideLink}>
                         <Hidden lang={lang} slaaId={d.slaa_id} />
@@ -1011,7 +1052,7 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
           ) : <AllClear t={t} />}
         </div>
 
-        <div className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-gold`}>
+        <div id={`marks-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-gold`}>
           <h3 className="flex items-center justify-between gap-3 font-bold">
             {t.dashMarksTitle}
             <span className="rounded-full bg-night px-2.5 py-0.5 text-xs text-white tabular-nums">{c.marks.length}</span>
@@ -1028,19 +1069,19 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
                     </p>
                     <p className="text-xs text-muted">{m.year}{m.competition ? ` · ${m.competition}` : ""}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <form action={act.decideMark}>
+                  <div className="flex flex-col gap-2 sm:max-md:flex-row xl:flex-row xl:flex-wrap">
+                    <form action={act.decideMark} className="dash-full">
                       <Hidden lang={lang} slaaId={d.slaa_id} />
                       <input type="hidden" name="markId" value={m.id} />
                       <input type="hidden" name="decision" value="accept" />
                       <DashPendingButton className={DARK}><Check className="size-3.5" aria-hidden /> {t.dashApproveMark}</DashPendingButton>
                     </form>
-                    <form action={act.decideMark} className="flex gap-2">
+                    <form action={act.decideMark} className="flex min-w-0 flex-1 gap-2">
                       <Hidden lang={lang} slaaId={d.slaa_id} />
                       <input type="hidden" name="markId" value={m.id} />
                       <input type="hidden" name="decision" value="decline" />
                       <input name="note" maxLength={500} placeholder={t.dashRejectReason} aria-label={t.dashRejectReason}
-                        className="dash-input h-9 w-44 text-xs" />
+                        className="dash-input min-w-0 flex-1 lg:h-9 lg:text-xs" />
                       <DashPendingButton className={`${GHOST} shrink-0 whitespace-nowrap`}>{t.dashRejectMark}</DashPendingButton>
                     </form>
                   </div>
@@ -1053,7 +1094,7 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
 
       {c.athletes.length > 0 && <SquadInsights t={t} c={c} />}
 
-      <div className={`${PANEL} flex flex-col gap-4`}>
+      <div id={`list-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="flex items-center gap-2 text-lg font-bold"><Trophy className="size-5 text-accent" aria-hidden /> {t.dashSquadTitle}</h3>
           <p className="text-xs text-muted">{fill(t.dashPastAthletes, { count: String(c.past_count) })}</p>
@@ -1062,16 +1103,16 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
         {c.athletes.length ? <Leaderboard lang={lang} t={t} c={c} /> : <p className="text-sm text-muted">{t.dashNoAthletes}</p>}
       </div>
 
-      <PastAndTimeline lang={lang} t={t} d={d} c={c} />
+      <div id={`past-${d.slaa_id}`}><PastAndTimeline lang={lang} t={t} d={d} c={c} /></div>
 
       {c.athletes.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-bold tracking-[0.16em] text-muted uppercase">{t.dashAthleteDetails}</h3>
           {c.athletes.map((a) => (
             <details key={a.link} className="dash-panel overflow-hidden">
-              <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 select-none">
+              <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 select-none max-sm:flex-wrap">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-night text-xs font-black text-white">{initials(a.full_name)}</span>
-                <span className="flex-1 text-sm">
+                <span className="min-w-0 flex-1 text-sm">
                   <strong>{a.full_name}</strong> <span className="font-mono text-xs text-muted">{a.athlete_id}</span>
                 </span>
                 {a.events.some((e) => e.pb && !e.verified) && <Badge tone="grey">{t.dashPbUnverified}</Badge>}
@@ -1081,15 +1122,15 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
                   {formatDate(lang, a.date_of_birth)} · {a.gender === "F" ? t.genderF : t.genderM} · {districtName(lang, a.district)}
                   {a.school ? ` · ${a.school}` : ""}
                 </p>
-                <p className="mt-1">
-                  {a.phone && <a href={`tel:${a.phone}`} className="font-semibold underline">{a.phone}</a>}
-                  {a.email && <> · <a href={`mailto:${a.email}`} className="underline">{a.email}</a></>}
+                <p className="mt-1 flex flex-wrap gap-x-4">
+                  {a.phone && <a href={`tel:${a.phone}`} className="inline-flex min-h-11 items-center font-semibold underline lg:min-h-0">{a.phone}</a>}
+                  {a.email && <a href={`mailto:${a.email}`} className="inline-flex min-h-11 max-w-full items-center break-all underline lg:min-h-0">{a.email}</a>}
                 </p>
                 {a.events.length > 0 && (
                   <ul className="mt-3 flex flex-col divide-y divide-line border-t border-line">
                     {a.events.map((e) => (
                       <li key={e.code} className="flex flex-wrap items-center gap-3 py-2">
-                        <span className="w-32 font-semibold">{eventLabel(lang, e.code)}</span>
+                        <span className="font-semibold sm:w-32">{eventLabel(lang, e.code)}</span>
                         <span className="font-mono font-bold">{e.pb ?? "—"}</span>
                         {e.place && e.field && <span className="text-xs text-muted">#{e.place} · {fill(t.dashTopPct, { pct: String(topPercent(e.place, e.field)) })}</span>}
                         {e.pb && (e.verified

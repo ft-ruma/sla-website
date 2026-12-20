@@ -85,7 +85,7 @@ export default async function AccountPage({
         <div className="flex flex-col gap-6">
           <PortalHeading title={t.portalNavSettings} t={t} />
           {d && <PrivacyCard lang={lang} t={t} d={d} />}
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+          <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
             <div className="portal-card">
               <h2 className="portal-h2">{t.passwordTitle}</h2>
               <p className="mt-1 mb-5 text-sm text-muted">{t.passwordChangeText}</p>
@@ -93,7 +93,7 @@ export default async function AccountPage({
             </div>
             <div className="portal-card flex flex-col justify-between gap-5">
               <p className="flex gap-3 text-sm text-muted">
-                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#2b4fd8]" aria-hidden />
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
                 {fill(t.accountSignedInAs, { email: member.email })}. {t.accountPrivate}
               </p>
             </div>

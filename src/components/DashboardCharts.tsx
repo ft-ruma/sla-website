@@ -24,11 +24,21 @@ export function RankRing({ place, field, size = 76, label }: { place: number; fi
   );
 }
 
-/** Marks over the years with "better" always drawn upwards, plus a soft area under the line. */
-export function TrendChart({ code, points, label, tall = false }: {
-  code: string; points: MarkPoint[]; label: string; tall?: boolean;
-}) {
-  const W = 420, H = tall ? 180 : 110, L = 12, R = 64, T = 18, B = 26;
+type TrendProps = { code: string; points: MarkPoint[]; label: string; tall?: boolean };
+
+/** Marks over the years. Narrow cards get a narrower drawing, so its labels stay readable. */
+export function TrendChart(props: TrendProps) {
+  return (
+    <div className="@container">
+      <div className="@sm:hidden"><TrendDrawing {...props} compact /></div>
+      <div className="hidden @sm:block"><TrendDrawing {...props} /></div>
+    </div>
+  );
+}
+
+/** "Better" is always drawn upwards, with a soft area under the line. */
+function TrendDrawing({ code, points, label, tall = false, compact = false }: TrendProps & { compact?: boolean }) {
+  const W = compact ? (tall ? 262 : 226) : 420, H = tall ? 190 : compact ? 120 : 110, L = 14, R = tall ? 44 : 64, T = tall ? 46 : 18, B = 26;
   const years = points.map((p) => p.year), values = points.map((p) => p.value);
   const y0 = Math.min(...years), y1 = Math.max(...years);
   const v0 = Math.min(...values), v1 = Math.max(...values);
@@ -39,7 +49,9 @@ export function TrendChart({ code, points, label, tall = false }: {
   const base = H - B;
   const area = `${line} L${x(y1).toFixed(1)},${base} L${x(y0).toFixed(1)},${base} Z`;
   const last = points[points.length - 1];
-  const gid = `g-${code.replace(/\W/g, "")}-${tall ? "t" : "s"}`;
+  const gid = `g-${code.replace(/\W/g, "")}-${tall ? "t" : "s"}${compact ? "c" : ""}`;
+  // long careers: skip years so the labels never touch, always keeping the latest
+  const every = Math.ceil((years.length * 34) / (W - L - R));
   const midY = [0.25, 0.5, 0.75].map((f) => T + f * (H - T - B));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
@@ -55,20 +67,22 @@ export function TrendChart({ code, points, label, tall = false }: {
       <line x1={L} x2={W - R} y1={base} y2={base} stroke="var(--color-line)" strokeWidth={1} />
       <path d={area} fill={`url(#${gid})`} />
       <path d={line} fill="none" stroke="var(--color-brand)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p) => (
+      {points.map((p, i) => (
         <g key={p.year}>
           <circle cx={x(p.year)} cy={y(p.value)} r={14} fill="transparent">
             <title>{`${p.year}: ${p.mark}`}</title>
           </circle>
           <circle cx={x(p.year)} cy={y(p.value)} r={p === last ? 6 : 4.5} fill="var(--color-brand)" stroke="#fff" strokeWidth={2.5} pointerEvents="none" />
-          <text x={x(p.year)} y={H - 6} fontSize={11} fill="var(--color-muted)"
-            textAnchor={p.year === y0 ? "start" : p.year === y1 ? "end" : "middle"}>{p.year}</text>
+          {(points.length - 1 - i) % every === 0 && (
+            <text x={x(p.year)} y={H - 6} fontSize={11} fill="var(--color-muted)"
+              textAnchor={p.year === y0 ? "start" : "middle"}>{p.year}</text>
+          )}
         </g>
       ))}
       {tall && (
         <g>
-          <rect x={Math.min(x(last.year) - 36, W - R - 78)} y={y(last.value) - 36} width={78} height={28} rx={8} fill="#111827" />
-          <text x={Math.min(x(last.year) - 36, W - R - 78) + 39} y={y(last.value) - 17} textAnchor="middle"
+          <rect x={x(last.year) - 39} y={y(last.value) - 36} width={78} height={28} rx={8} fill="var(--color-night)" />
+          <text x={x(last.year) - 39 + 39} y={y(last.value) - 17} textAnchor="middle"
             fontSize={11} fontWeight={800} fill="#fff" fontFamily="var(--font-mono, monospace)">{last.mark}</text>
         </g>
       )}
@@ -141,7 +155,7 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
   for (const v of dist) counts[binOf(v)]++;
   const mineBin = binOf(mine);
   const top = Math.max(...counts);
-  const W = 300, H = 84, B = 16, gap = 3;
+  const W = 240, H = 92, B = 18, gap = 3;
   const bw = W / bins;
   const ahead = dist.filter((v) => (lower ? v > mine : v < mine)).length;
   const gapInfo = fieldGap(code, dist, mine, place);
@@ -163,7 +177,7 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
                   fill={isMine ? "var(--color-accent)" : "rgba(17,17,17,0.14)"} pointerEvents="none" />
               )}
               {isMine && (
-                <text x={x + (bw - gap) / 2} y={yTop - 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="var(--color-ink)">
+                <text x={x + (bw - gap) / 2} y={yTop - 4} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--color-ink)">
                   {t.dashYou}
                 </text>
               )}
@@ -171,7 +185,7 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
           );
         })}
         <line x1={0} x2={W} y1={H - B} y2={H - B} stroke="var(--color-line)" />
-        <text x={W} y={H - 3} textAnchor="end" fontSize={10} fill="var(--color-muted)">{t.dashFieldBetter}</text>
+        <text x={W} y={H - 3} textAnchor="end" fontSize={11} fill="var(--color-muted)">{t.dashFieldBetter}</text>
       </svg>
       <p className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-muted">{fill(t.dashAheadOf, { n: String(ahead), total: String(dist.length - 1) })}</span>
@@ -291,7 +305,7 @@ export function Donut({ slices, total, centerLabel }: {
         <text x={60} y={60} textAnchor="middle" fontSize={26} fontWeight={900} fill="var(--color-ink)">{total}</text>
         <text x={60} y={76} textAnchor="middle" fontSize={9} fill="var(--color-muted)">{centerLabel}</text>
       </svg>
-      <ul className="flex min-w-36 flex-col gap-1.5 text-sm">
+      <ul className="flex min-w-36 flex-1 flex-col gap-1.5 text-sm sm:max-w-72">
         {slices.map((s) => (
           <li key={s.label} className="flex items-center gap-2">
             <span className="size-3 shrink-0" style={{ background: s.color }} aria-hidden />
@@ -356,7 +370,7 @@ export function CoachingTimeline({ stints, now, labels }: {
   const last = Math.max(now, ...stints.map((s) => s.end ?? now));
   const span = last - first + 1;
   const pos = (year: number) => ((year - first) / span) * 100;
-  const step = span > 12 ? 4 : span > 6 ? 2 : 1;
+  const step = span > 24 ? 6 : span > 12 ? 4 : span > 6 ? 2 : 1;
   const ticks = Array.from({ length: Math.floor((span - 1) / step) + 1 }, (_, i) => first + i * step);
   const ordered = [...stints].sort((a, b) => Number(b.current) - Number(a.current) || a.start - b.start);
   return (
@@ -366,7 +380,7 @@ export function CoachingTimeline({ stints, now, labels }: {
           const end = s.end ?? (s.current ? last : s.start);
           const tip = `${s.label}: ${s.start}–${s.current ? labels.current : s.end ?? "?"}`;
           return (
-            <li key={s.key} className="grid grid-cols-[minmax(6rem,9rem)_1fr] items-center gap-3 text-sm" title={tip}>
+            <li key={s.key} className="grid items-center gap-x-3 gap-y-0.5 text-sm sm:grid-cols-[minmax(6rem,9rem)_1fr]" title={tip}>
               <span className="truncate">{s.label}</span>
               <span className="relative h-5 bg-black/[0.04]">
                 {ticks.map((y) => (
@@ -382,11 +396,11 @@ export function CoachingTimeline({ stints, now, labels }: {
           );
         })}
       </ul>
-      <div className="mt-1 grid grid-cols-[minmax(6rem,9rem)_1fr] gap-3">
-        <span />
+      <div className="mt-1 grid gap-x-3 sm:grid-cols-[minmax(6rem,9rem)_1fr]">
+        <span className="max-sm:hidden" />
         <span className="relative h-4 text-xs text-muted">
           {ticks.map((y) => (
-            <span key={y} className="absolute -translate-x-1/2" style={{ left: `${pos(y) + 50 / span}%` }}>{y}</span>
+            <span key={y} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${pos(y) + 50 / span}%` }}>{y}</span>
           ))}
         </span>
       </div>

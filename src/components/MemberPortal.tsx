@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BadgeCheck, Check, Clock, Eye, History, IdCard, Pencil, Plus, ShieldCheck, TrendingUp, UserCheck, UserRound,
+  BadgeCheck, Check, Clock, Eye, IdCard, Pencil, Plus, ShieldCheck, TrendingUp, UserCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,7 +49,7 @@ export function PortalHeading({ title, intro, r, t }: { title: string; intro?: s
 /** Performance line: y axis with values, a label on every point, years along the bottom. */
 function ProgressChart({ points, label, compact = false }: { points: MarkPoint[]; label: string; compact?: boolean }) {
   // compact: a narrower drawing for phones, so its labels stay readable when scaled to the screen
-  const W = compact ? 320 : 560, H = compact ? 220 : 230, L = compact ? 38 : 46, R = compact ? 18 : 22, T = 26, B = 30;
+  const W = compact ? 270 : 440, H = compact ? 210 : 230, L = compact ? 36 : 46, R = compact ? 20 : 22, T = 26, B = 30;
   const vals = points.map((p) => p.value);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo || Math.abs(hi) * 0.05 || 1) * 0.25;
@@ -58,28 +58,33 @@ function ProgressChart({ points, label, compact = false }: { points: MarkPoint[]
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const ticks = [0, 1, 2, 3, 4].map((k) => hi - (k / 4) * (hi - lo));
   const fmt = (v: number) => (Math.abs(hi - lo) < 10 ? v.toFixed(1) : Math.round(v).toString());
+  // long careers: write every 2nd, 3rd… point so the labels never touch, always including the latest
+  const every = Math.ceil(points.length / (compact ? 5 : 7));
+  const labelled = (i: number) => (points.length - 1 - i) % every === 0;
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
       {ticks.map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e7eaf3" />
-          <text x={L - 10} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#8a90a2">{fmt(v)}</text>
+          <text x={L - 10} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#6b7080">{fmt(v)}</text>
         </g>
       ))}
       <path d={`${line} L${x(points.length - 1)},${H - B} L${x(0)},${H - B} Z`} fill={`url(#${compact ? "portal-area-c" : "portal-area"})`} />
       <defs>
         <linearGradient id={compact ? "portal-area-c" : "portal-area"} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2b4fd8" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#2b4fd8" stopOpacity="0" />
+          <stop offset="0" stopColor="#0607f8" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#0607f8" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={line} fill="none" stroke="#2b4fd8" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="#0607f8" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={p.year}>
-          <circle cx={x(i)} cy={y(p.value)} r={4.5} fill="#2b4fd8" stroke="#fff" strokeWidth={2} />
-          <text x={x(i)} y={y(p.value) - 11} textAnchor="middle" fontSize={11} fontWeight={700} fill="#1f2937">{p.mark}</text>
-          <text x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#8a90a2">{p.year}</text>
+          <circle cx={x(i)} cy={y(p.value)} r={4.5} fill="#0607f8" stroke="#fff" strokeWidth={2} />
+          {labelled(i) && <>
+            <text x={x(i)} y={y(p.value) - 11} textAnchor="middle" fontSize={12} fontWeight={700} fill="#1f2937">{p.mark}</text>
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#6b7080">{p.year}</text>
+          </>}
         </g>
       ))}
     </svg>
@@ -121,17 +126,18 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
       <PortalHeading title={t.portalNavDashboard} intro={fill(t.portalWelcome, { name: first })} r={r} t={t} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <section className="portal-card flex flex-col gap-6 sm:flex-row sm:items-center">
-          <span className="portal-avatar portal-avatar-lg">{initials(name)}</span>
-          <div className="min-w-0 flex-1">
+        <section className="portal-card portal-id">
+          <span className="portal-avatar portal-avatar-lg" aria-hidden>{initials(name)}</span>
+          <div className="portal-id-text">
             <h2 className="text-xl font-extrabold tracking-tight">{name}</h2>
             <p className="mt-1 text-sm text-muted">{t.dashVitalId}: <span className="font-mono font-semibold text-ink">{r.slaa_id}</span></p>
-            <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-sm text-ink/80">
+            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink/80 sm:gap-x-2">
               {main && <span>{eventLabel(lang, main.code)}</span>}
-              {p?.district && <><span className="text-ink/25">|</span><span>{districtName(lang, p.district)}</span></>}
-              {(p?.club_name || p?.academic_institution) && <><span className="text-ink/25">|</span><span>{p.club_name ?? p.academic_institution}</span></>}
+              {p?.district && <><span className="text-ink/25 max-sm:hidden">|</span><span>{districtName(lang, p.district)}</span></>}
+              {(p?.club_name || p?.academic_institution) && <><span className="text-ink/25 max-sm:hidden">|</span><span>{p.club_name ?? p.academic_institution}</span></>}
             </p>
-            <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[#eef0f6] pt-4 sm:grid-cols-3">
+          </div>
+          <dl className="portal-id-facts">
               <div><dt className="portal-dt">{t.dateOfBirth}</dt><dd className="portal-dd">{p ? formatDate(lang, p.date_of_birth) : "—"}</dd></div>
               <div><dt className="portal-dt">{t.gender}</dt><dd className="portal-dd">{p ? (p.gender === "F" ? t.genderF : t.genderM) : "—"}</dd></div>
               <div><dt className="portal-dt">{t.portalStatus}</dt>
@@ -140,13 +146,12 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
                   {r.status === "verified" ? t.portalVerified : t.portalPending}
                 </dd>
               </div>
-            </dl>
-          </div>
+          </dl>
         </section>
 
         <section className="portal-card">
           <h2 className="portal-h2">{t.portalQuickActions}</h2>
-          <div className="mt-4 flex flex-col gap-2.5">
+          <div className="portal-actions">
             <PortalLink view="performance" hash={sendHash} className="portal-btn">
               <Plus className="size-4" aria-hidden /> {t.portalActPb}
             </PortalLink>
@@ -165,7 +170,7 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
         </section>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+      <div className="grid gap-6 md:max-lg:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.45fr_1fr]">
         <section className="portal-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -183,11 +188,11 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
               </div>
             )}
           </div>
-          <div className="mt-4">
+          <div className="@container mt-4">
             {chosen && chosen.points.length >= 2
               ? <>
-                  <div className="sm:hidden"><ProgressChart compact points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
-                  <div className="hidden sm:block"><ProgressChart points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
+                  <div className="@sm:hidden"><ProgressChart compact points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
+                  <div className="hidden @sm:block"><ProgressChart points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
                 </>
               : <p className="py-12 text-center text-sm text-muted">{t.portalProgressEmpty}</p>}
           </div>
@@ -196,10 +201,10 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
         <section className="portal-card">
           <div className="flex items-center justify-between gap-2">
             <h2 className="portal-h2">{t.portalRecentResults}</h2>
-            <PortalLink view="history" className="text-sm font-semibold text-[#2b4fd8] hover:underline">{t.dashViewAll}</PortalLink>
+            <PortalLink view="history" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[#0607f8] hover:underline lg:min-h-0">{t.dashViewAll}</PortalLink>
           </div>
           {results.length ? (
-            <table className="portal-table mt-3">
+            <table className="portal-table portal-table-tight mt-3">
               <thead><tr><th>{t.dashYear}</th><th>{t.dashEvent}</th><th>{t.portalResult}</th><th className="text-center">{t.portalPbShort}</th></tr></thead>
               <tbody>
                 {results.map((x) => (
@@ -216,20 +221,20 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
         </section>
       </div>
 
-      <section className="portal-card bg-[#f7f8fc]">
-        <h2 className="portal-h2 flex items-center gap-2"><Pencil className="size-4 text-[#2b4fd8]" aria-hidden /> {t.portalUpdateTitle}</h2>
+      <section className="portal-card bg-[#f7f8fc] max-sm:hidden">
+        <h2 className="portal-h2 flex items-center gap-2"><Pencil className="size-4 text-[#0607f8]" aria-hidden /> {t.portalUpdateTitle}</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {([
             { icon: IdCard, title: t.portalDetailsCard, text: t.portalDetailsCardText, cta: t.portalDetailsCardBtn, view: "profile" as const },
             { icon: TrendingUp, title: t.portalPbCard, text: t.portalPbCardText, cta: t.portalPbCardBtn, view: "performance" as const, hash: sendHash },
             { icon: UserCheck, title: t.portalCoachCard, text: t.portalCoachCardText, cta: t.portalCoachCardBtn, view: "coaches" as const },
           ]).map((c) => (
-            <div key={c.title} className="flex gap-4 rounded-2xl border border-[#e6e9f2] bg-white p-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef2ff] text-[#2b4fd8]"><c.icon className="size-5" /></span>
+            <div key={c.title} className="flex gap-4 max-lg:flex-col max-lg:gap-3 rounded-2xl border border-[#e6e9f2] bg-white p-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef2ff] text-[#0607f8]"><c.icon className="size-5" /></span>
               <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <p className="font-bold">{c.title}</p>
-                <p className="text-sm text-muted">{c.text}</p>
-                <PortalLink view={c.view} hash={c.hash} className="portal-btn mt-2 h-9 px-5 text-sm">{c.cta}</PortalLink>
+                <p className="pb-2 text-sm text-muted">{c.text}</p>
+                <PortalLink view={c.view} hash={c.hash} className="portal-btn mt-auto px-5 text-sm lg:h-9">{c.cta}</PortalLink>
               </div>
             </div>
           ))}
@@ -293,7 +298,22 @@ export function HistoryView({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberR
       <PortalHeading title={t.portalNavHistory} intro={t.portalHistoryIntro} r={r} t={t} />
       <section className="portal-card overflow-x-auto">
         {marks.length ? (
-          <table className="portal-table min-w-[36rem]">
+          <>
+          {/* Phones: one row per mark instead of a table that runs off the screen */}
+          <ul className="flex flex-col divide-y divide-[#f0f2f7] md:hidden">
+            {marks.map((m) => (
+              <li key={m.id} className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                <div className="min-w-0 text-sm">
+                  <p className="font-bold">{eventLabel(lang, m.event)}</p>
+                  <p className="text-muted">{[m.year, m.competition].filter(Boolean).join(" · ")}</p>
+                  <span className={`mt-1.5 inline-block rounded-2xl px-2.5 py-1 text-xs font-bold ${STATUS_TONE[m.status]}`}>{t[`dashStatus_${m.status}` as keyof Dict]}</span>
+                  {m.note && <p className="mt-1 text-xs text-muted">{m.note}</p>}
+                </div>
+                <span className="shrink-0 font-mono text-lg leading-none font-extrabold">{m.mark}</span>
+              </li>
+            ))}
+          </ul>
+          <table className="portal-table max-md:hidden">
             <thead><tr><th>{t.dashYear}</th><th>{t.dashEvent}</th><th>{t.portalResult}</th><th>{t.dashCompetition.replace(/\s*\(.*\)/, "")}</th><th>{t.portalStatus}</th></tr></thead>
             <tbody>
               {marks.map((m) => (
@@ -310,6 +330,7 @@ export function HistoryView({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberR
               ))}
             </tbody>
           </table>
+          </>
         ) : <p className="py-10 text-center text-sm text-muted">{t.dashActivityEmpty}</p>}
       </section>
     </div>

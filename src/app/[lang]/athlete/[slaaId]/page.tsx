@@ -48,7 +48,7 @@ export default async function AthleteProfile({ params }: Params) {
       <section className="border-b border-line bg-night text-white">
         <Container className="flex flex-col items-start gap-4 py-12 sm:py-16">
           <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {t.verifiedMember}</Badge>
-          <h1 className="text-4xl font-bold sm:text-5xl">{member.display_name}</h1>
+          <h1 className="text-4xl font-bold sm:text-5xl [overflow-wrap:anywhere]">{member.display_name}</h1>
           <p className="font-mono text-xl font-bold tracking-wider text-gold sm:text-2xl">{member.slaa_id}</p>
         </Container>
       </section>

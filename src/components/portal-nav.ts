@@ -14,11 +14,27 @@ export function portalViews(d: Dashboard | undefined): PortalView[] {
   return v;
 }
 
+/** The pages in the phone tab bar; the rest open under "More". */
+export function primaryViews(views: PortalView[]): PortalView[] {
+  const order: PortalView[] = views.includes("performance")
+    ? ["overview", "performance", ...(views.includes("squad") ? ["squad" as const] : ["history" as const]), "coaches"]
+    : ["overview", "profile", "settings"];
+  return order.filter((v) => views.includes(v));
+}
+
 export function viewLabel(t: Dict, v: PortalView) {
   return {
     overview: t.portalNavDashboard, profile: t.portalNavProfile, performance: t.dashNavPerformance,
     history: t.portalNavHistory, coaches: t.dashNavCoach, squad: t.dashNavSquad, settings: t.portalNavSettings,
   }[v];
+}
+
+/** One short word, to fit a fifth of a phone screen. */
+export function tabLabel(t: Dict, v: PortalView) {
+  if (v === "overview") return t.portalTabHome;
+  if (v === "performance") return t.portalTabStats;
+  if (v === "history") return t.portalTabHistory;
+  return viewLabel(t, v);
 }
 
 export const portalHref = (lang: Lang, id: string, view: PortalView, extra = "") =>

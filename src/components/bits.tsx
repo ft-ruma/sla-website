@@ -24,9 +24,10 @@ const BADGE_TONES = {
   outline: "ring-1 ring-inset ring-current",
 } as const;
 
-export function Badge({ tone = "blue", children }: { tone?: keyof typeof BADGE_TONES; children: React.ReactNode }) {
+/** narrow: phones show only the icon, with the words kept for screen readers. */
+export function Badge({ tone = "blue", narrow, children }: { tone?: keyof typeof BADGE_TONES; narrow?: boolean; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase ${BADGE_TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase ${narrow ? "badge-narrow shrink-0" : ""} ${BADGE_TONES[tone]}`}>
       {children}
     </span>
   );

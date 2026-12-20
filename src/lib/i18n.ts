@@ -23,9 +23,15 @@ export function fill(template: string, values: Record<string, string | number>) 
 }
 
 const LONG_DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" };
+const SI_MONTHS = ["ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි", "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්"];
 const colomboDay = (iso: string) => new Date(`${iso}T00:00:00+05:30`);
 
 export function formatDate(lang: Lang, iso: string, opts: Intl.DateTimeFormatOptions = LONG_DATE) {
+  // Chrome ships no Sinhala date names and would swap the server's date for an English one
+  if (lang === "si" && opts === LONG_DATE) {
+    const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+    if (SI_MONTHS[m - 1]) return `${y} ${SI_MONTHS[m - 1]} ${d}`;
+  }
   return new Intl.DateTimeFormat(LOCALES[lang], { timeZone: "Asia/Colombo", ...opts }).format(colomboDay(iso));
 }
 
