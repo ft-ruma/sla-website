@@ -269,11 +269,12 @@ type MockPrivacy = Partial<Record<"hide_profile" | "hide_club" | "hide_birth_yea
 type MockEvent = {
   code: string; priority: number; pb: string | null; pb_year: number | null;
   competition: string | null; verified: boolean; place: number | null; field: number | null;
-  dist?: number[] | null;
+  dist?: number[] | null; spec?: string | null; verified_by?: "coach" | "sla" | null;
 };
 type MockMark = {
   id: number; event: string; mark: string; year: number; competition: string | null;
   status: "pending" | "approved" | "rejected" | "withdrawn"; note: string | null; at: string;
+  spec?: string | null; sent_to?: "coach" | "sla";
 };
 type MockCoachLink = {
   link: number; coach_id: string; name: string; district: string;
@@ -297,12 +298,12 @@ type MockCoachView = {
   }[];
   marks: {
     id: number; athlete_id: string; name: string; event: string; mark: string; year: number;
-    competition: string | null; previous: string | null;
+    competition: string | null; previous: string | null; spec?: string | null; previous_spec?: string | null;
   }[];
   past_count: number;
 };
 export type MockDashboard = {
-  slaa_id: string; is_athlete: boolean; is_coach: boolean; privacy: MockPrivacy;
+  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; privacy: MockPrivacy;
   events: MockEvent[]; marks: MockMark[]; coaches: MockCoachLink[]; coach: MockCoachView | null;
 };
 
@@ -387,7 +388,8 @@ function ownedBoard(tokenHash: string, slaaId: string) {
 }
 
 export function dashboard(tokenHash: string, slaaId: string): MockDashboard | null {
-  return ownedBoard(tokenHash, slaaId);
+  const d = ownedBoard(tokenHash, slaaId);
+  return d && { ...d, mark_options: true };
 }
 
 export function setPrivacy(tokenHash: string, slaaId: string, privacy: MockPrivacy) {
@@ -397,13 +399,16 @@ export function setPrivacy(tokenHash: string, slaaId: string, privacy: MockPriva
   return true;
 }
 
-export function submitMark(tokenHash: string, slaaId: string, event: string, mark: string, year: number, competition: string) {
+export function submitMark(tokenHash: string, slaaId: string, event: string, mark: string, year: number, competition: string,
+  check?: { spec: string; to: "coach" | "sla" }) {
   const d = ownedBoard(tokenHash, slaaId);
   if (!d?.is_athlete || !event || !mark || year < 1990) return "invalid" as const;
+  if (check?.to === "sla" && !competition) return "competition" as const;
+  for (const m of d.marks) if (m.event === event && m.status === "pending") m.status = "withdrawn";
   const id = ++nextMarkId;
   d.marks.unshift({
     id, event, mark, year, competition: competition || null, status: "pending", note: null,
-    at: new Date().toISOString().slice(0, 10),
+    at: new Date().toISOString().slice(0, 10), spec: check?.spec || null, sent_to: check?.to ?? "coach",
   });
   return "ok" as const;
 }

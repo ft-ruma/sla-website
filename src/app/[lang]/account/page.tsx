@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: LangParams) {
 }
 
 const GOOD: DashMessage[] = [
-  "privacySaved", "markSent", "markWithdrawn", "coachRequested", "coachCancelled",
+  "privacySaved", "markSent", "markSentSla", "markWithdrawn", "coachRequested", "coachCancelled",
   "linkAccepted", "linkDeclined", "pastConfirmed", "pastDeclined", "markApproved", "markRejected", "pbConfirmed",
 ];
 

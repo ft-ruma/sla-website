@@ -1,6 +1,6 @@
 -- The member dashboard: what a signed-in athlete or coach sees and changes.
 --
--- Apply after member_auth.sql and migration 015 of the registration portal,
+-- Apply after member_auth.sql and migration 022 of the registration portal,
 -- as the database owner:
 --   psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f website/db/member_dashboard.sql
 --
@@ -68,7 +68,9 @@ CREATE OR REPLACE FUNCTION web_auth.events_of(p_athlete text)
 RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT coalesce(jsonb_agg(jsonb_build_object(
       'code', e.event_code, 'priority', e.rank, 'pb', e.personal_best, 'pb_year', e.pb_year,
-      'competition', e.pb_competition, 'verified', e.pb_verified_at IS NOT NULL,
+      'competition', e.pb_competition, 'spec', e.spec, 'verified', e.pb_verified_at IS NOT NULL,
+      -- by a coach or by SLA; never which member of staff
+      'verified_by', CASE WHEN e.pb_verified_at IS NULL THEN NULL WHEN e.pb_verified_by LIKE 'staff:%' THEN 'sla' ELSE 'coach' END,
       'place', CASE WHEN e.personal_best IS NOT NULL THEN r.place END,
       'field', CASE WHEN e.personal_best IS NOT NULL THEN r.field END,
       'dist', CASE WHEN e.personal_best IS NOT NULL THEN web_auth.event_field(p_athlete, e.event_code) END)
@@ -108,11 +110,12 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
     'marks', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
           'id', s.id, 'athlete_id', s.athlete_id, 'name', web_auth.display_name(s.athlete_id),
-          'event', s.event_code, 'mark', s.mark, 'year', s.mark_year, 'competition', s.competition,
-          'previous', (SELECT personal_best FROM slaa.athlete_event e WHERE e.athlete_id = s.athlete_id AND e.event_code = s.event_code))
+          'event', s.event_code, 'mark', s.mark, 'year', s.mark_year, 'competition', s.competition, 'spec', s.spec,
+          'previous', (SELECT personal_best FROM slaa.athlete_event e WHERE e.athlete_id = s.athlete_id AND e.event_code = s.event_code),
+          'previous_spec', (SELECT spec FROM slaa.athlete_event e WHERE e.athlete_id = s.athlete_id AND e.event_code = s.event_code))
         ORDER BY s.created_at)
       FROM slaa.pb_submission s
-      WHERE s.status = 'pending' AND EXISTS (
+      WHERE s.status = 'pending' AND s.sent_to = 'coach' AND EXISTS (
         SELECT 1 FROM slaa.athlete_coach ac WHERE ac.athlete_id = s.athlete_id AND ac.coach_id = p_coach
           AND ac.relationship_type = 'CURRENT' AND ac.is_approved_by_coach AND ac.review_status <> 'rejected')), '[]'::jsonb),
     -- Former athletes: name, years and marks only. Their contact details and
@@ -160,11 +163,13 @@ BEGIN
     'slaa_id', p_slaa_id,
     'is_athlete', is_athlete,
     'is_coach', is_coach,
+    -- tells the website it may offer the weight or height and "Send to SLA"
+    'mark_options', true,
     'privacy', (SELECT privacy FROM member WHERE slaa_id = p_slaa_id),
     'events', CASE WHEN is_athlete THEN events_of(p_slaa_id) ELSE '[]'::jsonb END,
     'marks', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'id', s.id, 'event', s.event_code, 'mark', s.mark, 'year', s.mark_year, 'competition', s.competition,
-        'status', s.status, 'note', s.note, 'at', s.created_at::date) ORDER BY s.created_at DESC)
+        'spec', s.spec, 'sent_to', s.sent_to, 'status', s.status, 'note', s.note, 'at', s.created_at::date) ORDER BY s.created_at DESC)
       -- approved marks are kept for the PB-over-time chart
       FROM (SELECT * FROM pb_submission WHERE athlete_id = p_slaa_id
               AND (status IN ('pending', 'approved') OR decided_at > now() - interval '30 days')
@@ -198,12 +203,15 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------
--- 3. Personal bests sent for the coach to check.
---    result: 'ok' | 'invalid' | 'limited'. A new mark for the same event
---    replaces one still waiting. At most 20 a day.
+-- 3. Personal bests sent to be checked by the coach (p_to 'coach') or by
+--    SLA staff in the admin panel ('sla', which needs the competition).
+--    p_spec: implement weight, hurdle height or take-off board, if any.
+--    result: 'ok' | 'invalid' | 'competition' | 'limited'. A new mark for
+--    the same event replaces one still waiting. At most 20 a day.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION web.member_submit_mark(
-  p_token_hash text, p_slaa_id text, p_event text, p_mark text, p_year int, p_competition text)
+  p_token_hash text, p_slaa_id text, p_event text, p_mark text, p_year int, p_competition text,
+  p_spec text, p_to text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = slaa, web_auth, pg_temp AS $$
 BEGIN
@@ -211,18 +219,31 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM event WHERE code = p_event)
      OR coalesce(p_mark, '') !~ '^[0-9]{1,5}([:.][0-9]{1,2}){0,2}$'
      OR p_year IS NULL OR p_year < 1950 OR p_year > extract(year FROM now())::int
-     OR length(coalesce(p_competition, '')) > 120 THEN
+     OR length(coalesce(p_competition, '')) > 120
+     OR coalesce(p_spec, '') !~ '^([0-9]+([.][0-9]+)?(kg|g|cm|m))?$'
+     OR coalesce(p_to, '') NOT IN ('coach', 'sla') THEN
     RETURN 'invalid';
+  END IF;
+  IF p_to = 'sla' AND trim(coalesce(p_competition, '')) = '' THEN
+    RETURN 'competition';
   END IF;
   IF (SELECT count(*) FROM pb_submission WHERE athlete_id = p_slaa_id AND created_at > now() - interval '1 day') >= 20 THEN
     RETURN 'limited';
   END IF;
   UPDATE pb_submission SET status = 'withdrawn', decided_at = now(), decided_by = 'athlete'
   WHERE athlete_id = p_slaa_id AND event_code = p_event AND status = 'pending';
-  INSERT INTO pb_submission (athlete_id, event_code, mark, mark_year, competition)
-  VALUES (p_slaa_id, p_event, p_mark, p_year, nullif(trim(p_competition), ''));
+  INSERT INTO pb_submission (athlete_id, event_code, mark, mark_year, competition, spec, sent_to)
+  VALUES (p_slaa_id, p_event, p_mark, p_year, nullif(trim(p_competition), ''), nullif(p_spec, ''), p_to);
   RETURN 'ok';
 END $$;
+
+-- The earlier form, still called by a website deployed before this file.
+CREATE OR REPLACE FUNCTION web.member_submit_mark(
+  p_token_hash text, p_slaa_id text, p_event text, p_mark text, p_year int, p_competition text)
+RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path = slaa, web_auth, pg_temp AS $$
+  SELECT web.member_submit_mark(p_token_hash, p_slaa_id, p_event, p_mark, p_year, p_competition, NULL, 'coach');
+$$;
 
 CREATE OR REPLACE FUNCTION web.member_withdraw_mark(p_token_hash text, p_slaa_id text, p_id bigint)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
@@ -381,30 +402,19 @@ BEGIN
   IF NOT owns(p_token_hash, p_coach) THEN
     RETURN false;
   END IF;
-  SELECT * INTO s FROM pb_submission WHERE id = p_id AND status = 'pending' FOR UPDATE;
+  SELECT * INTO s FROM pb_submission WHERE id = p_id AND status = 'pending' AND sent_to = 'coach' FOR UPDATE;
   IF NOT FOUND OR NOT coaches(p_coach, s.athlete_id) THEN
+    RETURN false;
+  END IF;
+  IF p_accept AND NOT apply_personal_best(p_id, 'coach:' || p_coach) THEN
     RETURN false;
   END IF;
   UPDATE pb_submission SET status = CASE WHEN p_accept THEN 'approved' ELSE 'rejected' END,
          decided_by = 'coach:' || p_coach, decided_at = now(), note = left(nullif(trim(p_note), ''), 500)
   WHERE id = p_id;
-  IF p_accept THEN
-    UPDATE athlete_event SET personal_best = s.mark, pb_year = s.mark_year, pb_competition = s.competition,
-           pb_verified_by = 'coach:' || p_coach, pb_verified_at = now()
-    WHERE athlete_id = s.athlete_id AND event_code = s.event_code;
-    IF NOT FOUND THEN
-      IF (SELECT count(*) FROM athlete_event WHERE athlete_id = s.athlete_id) >= 20 THEN
-        RETURN false;
-      END IF;
-      INSERT INTO athlete_event (athlete_id, event_code, rank, personal_best, pb_year, pb_competition, pb_verified_by, pb_verified_at)
-      VALUES (s.athlete_id, s.event_code,
-              coalesce((SELECT max(rank) FROM athlete_event WHERE athlete_id = s.athlete_id), 0) + 1,
-              s.mark, s.mark_year, s.competition, 'coach:' || p_coach, now());
-    END IF;
-  END IF;
   INSERT INTO audit_log (actor, action, slaa_id, details)
   VALUES ('coach:' || p_coach, CASE WHEN p_accept THEN 'mark_approved' ELSE 'mark_rejected' END, s.athlete_id,
-          jsonb_build_object('submission', p_id, 'event', s.event_code, 'mark', s.mark));
+          jsonb_build_object('submission', p_id, 'event', s.event_code, 'mark', s.mark, 'spec', s.spec));
   RETURN true;
 END $$;
 
@@ -480,6 +490,7 @@ REVOKE ALL ON FUNCTION
   web.member_dashboard(text, text),
   web.member_set_privacy(text, text, jsonb),
   web.member_submit_mark(text, text, text, text, int, text),
+  web.member_submit_mark(text, text, text, text, int, text, text, text),
   web.member_withdraw_mark(text, text, bigint),
   web.member_coach_search(text, text),
   web.member_request_coach(text, text, text, boolean),
@@ -494,6 +505,7 @@ GRANT EXECUTE ON FUNCTION
   web.member_dashboard(text, text),
   web.member_set_privacy(text, text, jsonb),
   web.member_submit_mark(text, text, text, text, int, text),
+  web.member_submit_mark(text, text, text, text, int, text, text, text),
   web.member_withdraw_mark(text, text, bigint),
   web.member_coach_search(text, text),
   web.member_request_coach(text, text, text, boolean),

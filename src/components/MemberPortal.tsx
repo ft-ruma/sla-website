@@ -9,10 +9,12 @@ import { Notice } from "@/components/bits";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
 import { fill, formatDate, type Lang } from "@/lib/i18n";
+import { sameSpec } from "@/lib/event-specs";
 import { EVENTS } from "@/lib/events";
 import { bestPerYear, type MarkPoint } from "@/lib/marks";
 import type { MemberRecord } from "@/lib/member-auth";
 import type { Dashboard, MarkRow } from "@/lib/member-dashboard";
+import { markStatus, withSpec } from "./mark-text";
 import { PortalLink } from "./PortalShell";
 
 export type { PortalView } from "./portal-nav";
@@ -91,18 +93,19 @@ function ProgressChart({ points, label, compact = false }: { points: MarkPoint[]
   );
 }
 
-type ResultRow = { key: string; year: number | null; event: string; mark: string; competition: string | null; pb: boolean };
+type ResultRow = { key: string; year: number | null; event: string; mark: string; competition: string | null; pb: boolean; spec?: string | null };
 
 /** Approved marks, newest first, plus any personal best not among them. */
 function resultRows(d: Dashboard): ResultRow[] {
-  const pbOf = new Map(d.events.map((e) => [e.code, e.pb]));
+  const pbOf = new Map(d.events.map((e) => [e.code, e]));
+  const isPb = (m: MarkRow) => pbOf.get(m.event)?.pb === m.mark && sameSpec(pbOf.get(m.event)?.spec, m.spec);
   const rows: ResultRow[] = d.marks
     .filter((m) => m.status === "approved")
     .sort((a, b) => b.year - a.year || b.at.localeCompare(a.at))
-    .map((m) => ({ key: `m${m.id}`, year: m.year, event: m.event, mark: m.mark, competition: m.competition, pb: pbOf.get(m.event) === m.mark }));
+    .map((m) => ({ key: `m${m.id}`, year: m.year, event: m.event, mark: m.mark, competition: m.competition, pb: isPb(m), spec: m.spec }));
   for (const e of d.events) {
-    if (e.pb && !rows.some((r) => r.event === e.code && r.mark === e.pb))
-      rows.push({ key: `pb${e.code}`, year: e.pb_year, event: e.code, mark: e.pb, competition: e.competition, pb: true });
+    if (e.pb && !rows.some((r) => r.event === e.code && r.pb))
+      rows.push({ key: `pb${e.code}`, year: e.pb_year, event: e.code, mark: e.pb, competition: e.competition, pb: true, spec: e.spec });
   }
   return rows.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
 }
@@ -113,7 +116,7 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
   const main = [...d.events].sort((a, b) => a.priority - b.priority)[0];
   const series = d.events.map((e) => ({
     code: e.code,
-    points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved"), { year: e.pb_year, mark: e.pb }]),
+    points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)), { year: e.pb_year, mark: e.pb }]),
   })).filter((s) => s.points.length > 0);
   const [eventCode, setEventCode] = useState(ev);
   const chosen = series.find((s) => s.code === eventCode) ?? [...series].sort((a, b) => b.points.length - a.points.length)[0];
@@ -210,7 +213,7 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
                 {results.map((x) => (
                   <tr key={x.key}>
                     <td className="text-muted">{x.year ?? "—"}</td>
-                    <td>{eventLabel(lang, x.event)}</td>
+                    <td>{withSpec(eventLabel(lang, x.event), x.spec)}</td>
                     <td className="font-mono font-bold">{x.mark}</td>
                     <td className="text-center">{x.pb ? <Check className="mx-auto size-4 text-emerald-600" aria-label={t.dashPb} /> : <span className="text-ink/30">–</span>}</td>
                   </tr>
@@ -304,9 +307,9 @@ export function HistoryView({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberR
             {marks.map((m) => (
               <li key={m.id} className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
                 <div className="min-w-0 text-sm">
-                  <p className="font-bold">{eventLabel(lang, m.event)}</p>
+                  <p className="font-bold">{withSpec(eventLabel(lang, m.event), m.spec)}</p>
                   <p className="text-muted">{[m.year, m.competition].filter(Boolean).join(" · ")}</p>
-                  <span className={`mt-1.5 inline-block rounded-2xl px-2.5 py-1 text-xs font-bold ${STATUS_TONE[m.status]}`}>{t[`dashStatus_${m.status}` as keyof Dict]}</span>
+                  <span className={`mt-1.5 inline-block rounded-2xl px-2.5 py-1 text-xs font-bold ${STATUS_TONE[m.status]}`}>{markStatus(t, m)}</span>
                   {m.note && <p className="mt-1 text-xs text-muted">{m.note}</p>}
                 </div>
                 <span className="shrink-0 font-mono text-lg leading-none font-extrabold">{m.mark}</span>
@@ -319,11 +322,11 @@ export function HistoryView({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberR
               {marks.map((m) => (
                 <tr key={m.id}>
                   <td className="text-muted">{m.year}</td>
-                  <td className="font-semibold">{eventLabel(lang, m.event)}</td>
+                  <td className="font-semibold">{withSpec(eventLabel(lang, m.event), m.spec)}</td>
                   <td className="font-mono font-bold">{m.mark}</td>
                   <td className="text-muted">{m.competition ?? "—"}</td>
                   <td>
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_TONE[m.status]}`}>{t[`dashStatus_${m.status}` as keyof Dict]}</span>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_TONE[m.status]}`}>{markStatus(t, m)}</span>
                     {m.note && <span className="mt-1 block text-xs text-muted">{m.note}</span>}
                   </td>
                 </tr>

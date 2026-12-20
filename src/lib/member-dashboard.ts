@@ -19,6 +19,10 @@ export type EventRow = {
   pb_year: number | null;
   competition: string | null;
   verified: boolean;
+  /** Who verified it. The rest of these are missing until migration 022 is applied. */
+  verified_by?: "coach" | "sla" | null;
+  /** Implement weight, hurdle height or take-off board, e.g. 7.26kg. */
+  spec?: string | null;
   place: number | null;
   field: number | null;
   /** Everyone's marks in this event as numbers, smallest first (for the field chart). */
@@ -34,6 +38,8 @@ export type MarkRow = {
   status: "pending" | "approved" | "rejected" | "withdrawn";
   note: string | null;
   at: string;
+  spec?: string | null;
+  sent_to?: "coach" | "sla";
 };
 
 export type CoachLink = {
@@ -66,7 +72,7 @@ export type CoachView = {
   }[];
   marks: {
     id: number; athlete_id: string; name: string; event: string; mark: string; year: number;
-    competition: string | null; previous: string | null;
+    competition: string | null; previous: string | null; spec?: string | null; previous_spec?: string | null;
   }[];
   past_count: number;
 };
@@ -75,6 +81,8 @@ export type Dashboard = {
   slaa_id: string;
   is_athlete: boolean;
   is_coach: boolean;
+  /** The database takes a weight or height with a mark, and marks sent to SLA (migration 022). */
+  mark_options?: boolean;
   privacy: Partial<Record<PrivacyKey, boolean>>;
   events: EventRow[];
   marks: MarkRow[];
@@ -109,11 +117,16 @@ export async function setPrivacy(slaaId: string, privacy: Partial<Record<Privacy
   return row?.ok === true;
 }
 
-export async function submitMark(slaaId: string, event: string, mark: string, year: number, competition: string) {
+export async function submitMark(slaaId: string, event: string, mark: string, year: number, competition: string,
+  check?: { spec: string; to: "coach" | "sla" }) {
   const { hash, db } = await session();
-  if (MOCK) return mock.submitMark(hash, slaaId, event, mark, year, competition);
-  const [row] = await db!<{ r: "ok" | "invalid" | "limited" }[]>`
-    SELECT web.member_submit_mark(${hash}, ${slaaId}, ${event}, ${mark}, ${year}, ${competition}) AS r`;
+  if (MOCK) return mock.submitMark(hash, slaaId, event, mark, year, competition, check);
+  type Result = { r: "ok" | "invalid" | "competition" | "limited" };
+  const [row] = check
+    ? await db!<Result[]>`
+        SELECT web.member_submit_mark(${hash}, ${slaaId}, ${event}, ${mark}, ${year}, ${competition}, ${check.spec}, ${check.to}) AS r`
+    : await db!<Result[]>`
+        SELECT web.member_submit_mark(${hash}, ${slaaId}, ${event}, ${mark}, ${year}, ${competition}) AS r`;
   return row?.r ?? "invalid";
 }
 

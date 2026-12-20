@@ -6,6 +6,7 @@ import { Badge, Notice } from "@/components/bits";
 import * as act from "@/lib/dashboard-actions";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
+import { sameSpec, specLabel } from "@/lib/event-specs";
 import { EVENTS } from "@/lib/events";
 import { fill, formatDate, type Lang } from "@/lib/i18n";
 import { bestPerYear } from "@/lib/marks";
@@ -16,6 +17,8 @@ import {
   Sparkline, SplitBar, standing, StrengthBars, topPercent, TrendChart,
 } from "./DashboardCharts";
 import { markValue } from "@/lib/marks";
+import { markStatus, withSpec } from "./mark-text";
+import { SendMarkForm } from "./SendMarkForm";
 import { DashPendingButton } from "./DashPendingButton";
 import { HubRailNav, type HubRailIcon } from "./HubRailNav";
 
@@ -422,7 +425,7 @@ export function RecordHero(props: {
 function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: EventRow; marks: MarkRow[]; slaaId: string }) {
   const name = eventLabel(lang, e.code);
   const points = bestPerYear(e.code, [
-    ...marks.filter((m) => m.event === e.code && m.status === "approved"),
+    ...marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)),
     { year: e.pb_year, mark: e.pb },
   ]);
   const change = improvement(e.code, points, t);
@@ -438,7 +441,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
           {e.pb ? (
             <>
               <p className="mt-1 font-mono text-4xl font-black tracking-tight text-white sm:text-5xl">{e.pb}</p>
-              <p className="mt-1.5 text-xs text-white/65">{[e.pb_year, e.competition].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1.5 text-xs text-white/65">{[e.spec && specLabel(e.spec), e.pb_year, e.competition].filter(Boolean).join(" · ")}</p>
             </>
           ) : <p className="mt-2 text-lg font-bold text-white/70">{t.dashNoPb}</p>}
         </div>
@@ -456,7 +459,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-2">
           {e.pb && (e.verified
-            ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {t.dashPbVerified}</Badge>
+            ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {e.verified_by === "sla" ? t.dashPbVerifiedSla : t.dashPbVerified}</Badge>
             : <Badge tone="grey"><Clock className="size-3.5" aria-hidden /> {t.dashPbUnverified}</Badge>)}
           {change && (
             <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${change.better ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-clay"}`}>
@@ -488,7 +491,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm ring-1 ring-amber-200">
             <span className="flex items-center gap-1.5 font-semibold">
               <Clock className="size-4 text-amber-600" aria-hidden />
-              {fill(t.dashWaitingFor, { mark: waiting.mark, year: String(waiting.year) })}
+              {fill(waiting.sent_to === "sla" ? t.dashWaitingForSla : t.dashWaitingFor, { mark: withSpec(waiting.mark, waiting.spec), year: String(waiting.year) })}
             </span>
             <form action={act.withdrawMark}>
               <Hidden lang={lang} slaaId={slaaId} />
@@ -522,7 +525,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   const year = new Date().getFullYear();
 
   const trendEvent = [...d.events]
-    .map((e) => ({ e, points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved"), { year: e.pb_year, mark: e.pb }]) }))
+    .map((e) => ({ e, points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)), { year: e.pb_year, mark: e.pb }]) }))
     .sort((a, b) => b.points.length - a.points.length || (a.e.place && a.e.field && b.e.place && b.e.field ? a.e.place / a.e.field - b.e.place / b.e.field : 0))[0];
   const trendChange = trendEvent ? improvement(trendEvent.e.code, trendEvent.points, t) : null;
   const insights: string[] = [];
@@ -537,7 +540,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   const radarRows = strength.slice(0, 6).map((r) => ({ label: r.code, value: standing(r.place, r.field) }));
   const markSlices = [
     { label: t.dashStatus_approved, value: d.marks.filter((m) => m.status === "approved").length, color: "#16a34a" },
-    { label: t.dashStatus_pending, value: d.marks.filter((m) => m.status === "pending").length, color: "#f59e0b" },
+    { label: t.dashStatusWaiting, value: d.marks.filter((m) => m.status === "pending").length, color: "#f59e0b" },
     { label: t.dashStatus_rejected, value: d.marks.filter((m) => m.status === "rejected").length, color: "#c1121f" },
   ].filter((s) => s.value > 0);
 
@@ -600,8 +603,8 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
                       {m.event.slice(0, 3)}
                     </span>
                     <span className="min-w-0 flex-1 text-sm">
-                      <strong className="block truncate">{eventLabel(lang, m.event)}</strong>
-                      <span className="text-xs text-muted">{t[`dashStatus_${m.status}` as keyof Dict]} · {m.year}{m.competition ? ` · ${m.competition}` : ""}</span>
+                      <strong className="block truncate">{withSpec(eventLabel(lang, m.event), m.spec)}</strong>
+                      <span className="text-xs text-muted">{markStatus(t, m)} · {m.year}{m.competition ? ` · ${m.competition}` : ""}</span>
                     </span>
                     <span className="font-mono text-sm font-black tabular-nums">{m.mark}</span>
                   </li>
@@ -644,31 +647,12 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           <h3 className="flex items-center gap-2 text-lg font-bold">
             <Send className="size-4 text-brand" aria-hidden /> {t.dashSendMark}
           </h3>
-          <p className="mt-2 text-sm text-muted">{active.length ? t.dashSendMarkIntro : t.dashSendMarkNoCoach}</p>
-          <form action={act.sendMark} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Hidden lang={lang} slaaId={d.slaa_id} />
-            <label className="flex flex-col gap-1.5 text-xs font-bold tracking-wider uppercase">
-              {t.dashEvent}
-              <select name="event" required className={INPUT} defaultValue={d.events[0]?.code}>
-                {eventCodes.map((c) => <option key={c} value={c}>{eventLabel(lang, c)}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-bold tracking-wider uppercase">
-              {t.dashMark}
-              <input name="mark" required inputMode="decimal" maxLength={12} placeholder="10.85" className={`${INPUT} font-mono`} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-bold tracking-wider uppercase">
-              {t.dashYear}
-              <input name="year" type="number" required min={1950} max={year} defaultValue={year} className={INPUT} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-bold tracking-wider uppercase">
-              {t.dashCompetition}
-              <input name="competition" maxLength={120} className={INPUT} />
-            </label>
-            <DashPendingButton className={`${BUTTON} sm:col-span-2 lg:col-span-4 sm:justify-self-start`} pendingLabel="…">
-              <Send className="size-4" aria-hidden /> {t.dashSendMarkButton}
-            </DashPendingButton>
-          </form>
+          <p className="mt-2 text-sm text-muted">{d.mark_options
+            ? (active.length ? t.dashSendMarkIntroBoth : t.dashSendMarkNoCoachBoth)
+            : (active.length ? t.dashSendMarkIntro : t.dashSendMarkNoCoach)}</p>
+          <SendMarkForm lang={lang} t={t} slaaId={d.slaa_id} year={year} hasCoach={active.length > 0} options={!!d.mark_options}
+            events={eventCodes.map((code) => ({ code, label: eventLabel(lang, code) }))}
+            specs={Object.fromEntries(d.events.map((e) => [e.code, e.spec]))} />
         </div>
       </section>
       )}
@@ -1062,10 +1046,10 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
               {c.marks.map((m) => (
                 <li key={m.id} className="flex flex-col gap-3 py-3 text-sm first:pt-0">
                   <div>
-                    <p><strong>{m.name}</strong> · {eventLabel(lang, m.event)}</p>
+                    <p><strong>{m.name}</strong> · {withSpec(eventLabel(lang, m.event), m.spec)}</p>
                     <p className="mt-1 flex items-baseline gap-2">
                       <span className="font-mono text-2xl font-black">{m.mark}</span>
-                      {m.previous && <span className="text-xs text-muted">{fill(t.dashPreviousPb, { mark: m.previous })}</span>}
+                      {m.previous && <span className="text-xs text-muted">{fill(t.dashPreviousPb, { mark: withSpec(m.previous, m.previous_spec) })}</span>}
                     </p>
                     <p className="text-xs text-muted">{m.year}{m.competition ? ` · ${m.competition}` : ""}</p>
                   </div>
@@ -1132,9 +1116,10 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
                       <li key={e.code} className="flex flex-wrap items-center gap-3 py-2">
                         <span className="font-semibold sm:w-32">{eventLabel(lang, e.code)}</span>
                         <span className="font-mono font-bold">{e.pb ?? "—"}</span>
+                        {e.spec && <span className="text-xs text-muted">{specLabel(e.spec)}</span>}
                         {e.place && e.field && <span className="text-xs text-muted">#{e.place} · {fill(t.dashTopPct, { pct: String(topPercent(e.place, e.field)) })}</span>}
                         {e.pb && (e.verified
-                          ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {t.dashPbVerified}</Badge>
+                          ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {e.verified_by === "sla" ? t.dashPbVerifiedSla : t.dashPbVerified}</Badge>
                           : (
                             <form action={act.confirmPb} className="ml-auto">
                               <Hidden lang={lang} slaaId={d.slaa_id} />

@@ -35,7 +35,7 @@
 
 /* Public site header — clear on phone, tablet chips, desktop with icons */
 .site-header {
-  background: rgb(255 255 255 / 0.92);
+  background: white; /* solid: dashboard text showed through it */
   backdrop-filter: blur(16px) saturate(1.35);
   -webkit-backdrop-filter: blur(16px) saturate(1.35);
   box-shadow: 0 1px 0 rgb(17 17 17 / 0.06), 0 12px 28px -22px rgb(17 24 60 / 0.35);
@@ -942,6 +942,18 @@ html:lang(si) :is(h1, h2, h3), html:lang(ta) :is(h1, h2, h3) { line-height: 1.35
 }
 .dash-btn-ghost:hover { border-color: var(--color-brand); background: rgb(6 7 248 / 0.05); }
 .dash-btn-ghost:disabled { cursor: wait; opacity: 0.65; }
+/* second choice beside a main button */
+.dash-btn-line { background: white; color: var(--color-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand); }
+.dash-btn-line:hover { background: rgb(6 7 248 / 0.06); }
+/* weight, hurdle height or board: one tap each */
+.spec-choice {
+  position: relative; display: inline-flex; min-height: 2.75rem; min-width: 4.5rem; align-items: center; justify-content: center;
+  border: 1px solid var(--color-line); border-radius: 999px; background: white; padding: 0 1rem;
+  font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+}
+.spec-choice:hover { border-color: var(--color-brand); }
+.spec-choice:has(:checked) { border-color: var(--color-brand); background: var(--color-brand); color: white; }
+.spec-choice:has(:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .dash-toast-ok {
   border-radius: 1rem;
   border: 1px solid rgb(5 150 105 / 0.25);

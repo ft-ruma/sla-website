@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { DEFAULT_LANG, isLang } from "./i18n";
+import { EVENT_SPECS } from "./event-specs";
 import * as d from "./member-dashboard";
 import { isValidSlaaId } from "./slaa-id";
 
@@ -10,7 +11,7 @@ import { isValidSlaaId } from "./slaa-id";
 // short message that the page shows above that record.
 
 export type DashMessage =
-  | "privacySaved" | "markSent" | "markInvalid" | "markLimited" | "markWithdrawn"
+  | "privacySaved" | "markSent" | "markSentSla" | "markNoSpec" | "markNoCompetition" | "markInvalid" | "markLimited" | "markWithdrawn"
   | "coachRequested" | "coachUnknown" | "coachSelf" | "coachAlready" | "coachLimited" | "coachCancelled"
   | "linkAccepted" | "linkDeclined" | "pastConfirmed" | "pastDeclined" | "markApproved" | "markRejected" | "pbConfirmed" | "failed";
 
@@ -19,7 +20,8 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "").tri
 /** The dashboard page each result belongs to, so the member lands back where they were. */
 const VIEW_OF: Partial<Record<DashMessage, string>> = {
   privacySaved: "settings",
-  markSent: "performance", markInvalid: "performance", markLimited: "performance", markWithdrawn: "performance",
+  markSent: "performance", markSentSla: "performance", markNoSpec: "performance", markNoCompetition: "performance",
+  markInvalid: "performance", markLimited: "performance", markWithdrawn: "performance",
   coachRequested: "coaches", coachUnknown: "coaches", coachSelf: "coaches", coachAlready: "coaches",
   coachLimited: "coaches", coachCancelled: "coaches",
   linkAccepted: "squad", linkDeclined: "squad", pastConfirmed: "squad", pastDeclined: "squad",
@@ -60,9 +62,20 @@ export async function sendMark(form: FormData) {
   const id = record(form);
   const mark = field(form, "mark").replace(",", ".");
   const year = Number(field(form, "year"));
+  const event = field(form, "event");
+  const competition = field(form, "competition").slice(0, 120);
+  // "to" is the button pressed; the form has none while the database cannot take it (no migration 022)
+  const sla = field(form, "to") === "sla";
+  let check: { spec: string; to: "coach" | "sla" } | undefined;
+  if (form.has("to")) {
+    const options = EVENT_SPECS[event]?.options;
+    const spec = options ? field(form, "spec") : "";
+    if (options && !options.includes(spec)) back(form, "markNoSpec", id);
+    check = { spec, to: sla ? "sla" : "coach" };
+  }
   const result = await attempt(form, id, () =>
-    d.submitMark(id, field(form, "event"), mark, Number.isInteger(year) ? year : 0, field(form, "competition").slice(0, 120)));
-  back(form, result === "ok" ? "markSent" : result === "limited" ? "markLimited" : "markInvalid", id);
+    d.submitMark(id, event, mark, Number.isInteger(year) ? year : 0, competition, check));
+  back(form, result === "ok" ? (sla ? "markSentSla" : "markSent") : result === "competition" ? "markNoCompetition" : result === "limited" ? "markLimited" : "markInvalid", id);
 }
 
 export async function withdrawMark(form: FormData) {

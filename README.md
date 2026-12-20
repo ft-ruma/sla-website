@@ -85,7 +85,7 @@ To turn it on, apply `db/member_auth.sql` once as the database owner (after `db/
 
 The **Athletes** and **Coaches** pages are a searchable public directory of verified members that honours these switches. Under-18s show a shortened name, no club and no marks, and can be found only by their exact SLA ID.
 
-All of this goes through the functions in `db/member_dashboard.sql`, which check that the record belongs to the signed-in email (and, for coaches, that the athlete is theirs now). Every coach decision goes to the audit log. To turn it on, apply migration `db/015_member_dashboard.sql` of the registration portal, then `db/public_views.sql`, `db/member_auth.sql` and `db/member_dashboard.sql` from this folder, as the database owner. In the in-memory test mode (`MEMBER_AUTH_MOCK=1`) only sign-in works; the dashboard needs the database.
+All of this goes through the functions in `db/member_dashboard.sql`, which check that the record belongs to the signed-in email (and, for coaches, that the athlete is theirs now). Every coach decision goes to the audit log. To turn it on, apply migrations `db/015_member_dashboard.sql` to `db/022_pb_spec_and_sla_check.sql` of the registration portal, then `db/public_views.sql`, `db/member_auth.sql` and `db/member_dashboard.sql` from this folder, as the database owner. In the in-memory test mode (`MEMBER_AUTH_MOCK=1`) only sign-in works; the dashboard needs the database.
 
 ### Mailjet
 

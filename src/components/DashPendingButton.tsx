@@ -10,8 +10,10 @@ export function DashPendingButton({
   type = "submit",
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { pendingLabel?: string }) {
-  const { pending } = useFormStatus();
-  const busy = pending || !!rest.disabled;
+  const { pending: sending, data } = useFormStatus();
+  // two submit buttons in one form: only the one that was pressed shows it is working
+  const pending = sending && (!rest.name || data?.get(rest.name) === rest.value);
+  const busy = sending || !!rest.disabled;
   return (
     <button type={type} {...rest} disabled={busy} aria-busy={pending || undefined}
       className={`${className ?? ""} ${pending ? "portal-btn-pending" : ""}`.trim()}>
