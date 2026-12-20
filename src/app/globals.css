@@ -1526,8 +1526,8 @@ html:lang(ta) .site-brand-text > span + span { margin-top: 0; }
 
 .mark-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 0; }
 @media (hover: hover) and (pointer: fine) {
-  .mark-row > :first-child, .meet-row > :nth-child(2) { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .mark-row:hover > :first-child, .meet-row:hover > :nth-child(2) { transform: translateX(0.5rem); }
+  .mark-row > :first-child { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .mark-row:hover > :first-child { transform: translateX(0.5rem); }
 }
 
 /* Registration cards */
@@ -1579,26 +1579,68 @@ html:lang(ta) .site-brand-text > span + span { margin-top: 0; }
 }
 @media (hover: hover) and (pointer: fine) { .striped:hover::after { transform: skewX(-14deg) translateX(-1.9rem); } }
 
-/* Calendar */
-.meet-row { display: flex; align-items: center; gap: 1rem; padding: 1.25rem 0; }
-.month-bar {
-  position: sticky;
-  top: var(--header-h);
-  z-index: 20;
-  margin: 1.5rem -1rem 0;
-  border-bottom: 1px solid var(--color-line);
-  background: white;
-  padding-inline: 0.5rem;
+/* ═══ Calendar ════════════════════════════════════════════════════════
+   Blue is Sri Lanka and yellow is overseas, on the track, in the wall
+   calendars and on the list. */
+.season-track { --pad: 1rem; position: relative; margin-top: 1.5rem; overflow: hidden; border-radius: var(--radius-card); background: var(--color-night); padding: 1rem var(--pad) 1.75rem; }
+@media (min-width: 640px) { .season-track { --pad: 1.5rem; padding-top: 1.25rem; } }
+.track-lane { margin-top: 0.9rem; border-top: 2px solid rgb(255 255 255 / 0.2); padding-top: 0.7rem; }
+.track-block { position: absolute; height: 1.25rem; min-width: 0.28rem; transform: skewX(-14deg); transition: scale 0.2s ease; }
+.track-block:hover { scale: 1 1.35; }
+.track-today { position: absolute; top: 0.4rem; bottom: 0; width: 2px; background: white; pointer-events: none; }
+.track-today > span { position: absolute; bottom: 0.3rem; font-size: 0.75rem; font-weight: 700; color: white; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .track-block { animation: block-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 }
-.month-link { display: grid; min-height: 3rem; flex: none; place-items: center; padding: 0 0.9rem; font-weight: 700; color: var(--color-muted); box-shadow: inset 0 0 0 transparent; transition: color 0.2s ease, box-shadow 0.2s ease; }
+@keyframes block-in { from { opacity: 0; transform: translateX(-14rem) skewX(-14deg); } }
+
+.month-bar { position: sticky; top: var(--header-h); z-index: 20; margin: 1.5rem -1rem 0; border-bottom: 1px solid var(--color-line); background: white; padding-inline: 0.5rem; }
+.month-link { display: flex; min-height: 3.5rem; min-width: 3.4rem; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; padding: 0 0.6rem; font-weight: 700; color: var(--color-muted); box-shadow: inset 0 0 0 transparent; transition: color 0.2s ease, box-shadow 0.2s ease; }
 .month-link:hover { color: var(--color-ink); }
 .month-link[aria-current="true"] { color: var(--color-ink); box-shadow: inset 0 -3px 0 var(--color-accent); }
-.month { padding-top: 2.5rem; scroll-margin-top: calc(var(--header-h) + 3rem); }
-.month-title { margin-bottom: 1rem; }
-@media (min-width: 1024px) {
-  .month { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; padding-top: 3.5rem; }
-  .month-title { position: sticky; top: calc(var(--header-h) + 5rem); align-self: start; }
+
+.month { padding-top: 2.5rem; scroll-margin-top: calc(var(--header-h) + 3.5rem); }
+.month-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.month-grid { display: grid; flex: 0 1 15.5rem; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.month-day { position: relative; display: grid; height: 1.9rem; place-items: center; font-size: 0.85rem; }
+.month-day:not(.has-meet) { color: var(--color-muted); }
+.month-day.is-today { box-shadow: inset 0 0 0 2px var(--color-ink); border-radius: 0.35rem; font-weight: 800; }
+.month-day.has-meet { margin-inline: 0.1rem; border-radius: 0.35rem; font-weight: 800; transition: box-shadow 0.15s ease; }
+.month-day.is-today.bg-brand { box-shadow: inset 0 0 0 2px var(--color-gold); }
+.month-day.from-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.month-day.goes-on { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.month-day.is-hot { box-shadow: inset 0 -3px 0 var(--color-ink); }
+.month-day.is-hot.bg-brand { box-shadow: inset 0 -3px 0 var(--color-gold); }
+
+.meet { position: relative; display: flex; align-items: center; gap: 1rem; overflow: hidden; border-radius: var(--radius-card); background: var(--color-sand); padding: 1.1rem 1rem 1.1rem 1.6rem; scroll-margin-top: calc(var(--header-h) + 5rem); transition: background-color 0.2s ease; }
+.meet-edge { position: absolute; inset: 0 auto 0 -0.5rem; width: 1.1rem; transform: skewX(-6deg); transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.meet.is-hot { background: #e2e4f5; }
+.meet.is-hot .meet-edge { width: 1.6rem; }
+.meet:has(.meet-link:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.meet-link:focus-visible { outline: none; }
+.meet-date { width: 6.4rem; flex: none; }
+/* the whole card opens the meet; the calendar button sits above that */
+.meet-link::after { content: ""; position: absolute; inset: 0; }
+.meet-add { position: relative; z-index: 1; display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border-radius: 0.5rem; background: white; color: var(--color-brand); transition: background-color 0.2s ease, color 0.2s ease; }
+.meet-add:hover { background: var(--color-brand); color: white; }
+.meet-arrow { display: none; width: 1.5rem; flex: none; color: var(--color-ink); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.meet:hover .meet-arrow { transform: translateX(0.3rem); }
+@media (min-width: 640px) {
+  .meet { gap: 1.5rem; padding: 1.25rem 1.5rem 1.25rem 2.1rem; }
+  .meet-date { width: 8rem; }
+  .meet-arrow { display: block; }
 }
+@media (max-width: 639.98px) {
+  .meet { flex-wrap: wrap; row-gap: 0.4rem; padding-right: 4.4rem; }
+  .meet-date { display: flex; width: 100%; align-items: baseline; gap: 0.6rem; }
+  .meet-add { position: absolute; top: 0.9rem; right: 0.9rem; }
+}
+@media (min-width: 1024px) {
+  .month { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem; padding-top: 3.5rem; }
+  .month-head { position: sticky; top: calc(var(--header-h) + 5rem); flex-direction: column; align-self: start; margin-bottom: 0; }
+  .month-grid { flex: none; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .track-block, .meet, .meet-edge, .meet-arrow { transition: none; } }
 
 /* Tables scroll sideways rather than breaking a year or a name in two. */
 .overflow-x-auto table { overflow-wrap: break-word; word-break: normal; }

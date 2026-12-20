@@ -74,6 +74,10 @@ export const en = {
   // calendar and competitions
   calendarTitle: "Competition calendar",
   calendarIntro: "National, provincial, schools, university and road events sanctioned by SLA.",
+  calHome: "In Sri Lanka",
+  calAway: "Overseas",
+  calToday: "Today",
+  calAdd: "Add to my calendar",
   upcoming: "Upcoming",
   past: "Past competitions",
   noUpcoming: "No upcoming competitions are listed yet.",

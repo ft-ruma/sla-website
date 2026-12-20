@@ -71,6 +71,10 @@ export const si: Dict = {
 
   calendarTitle: "තරඟ දින දර්ශනය",
   calendarIntro: "SLA අනුමත ජාතික, පළාත්, පාසල්, විශ්වවිද්‍යාල සහ මාර්ග තරඟ.",
+  calHome: "ශ්‍රී ලංකාවේ",
+  calAway: "විදේශයන්හි",
+  calToday: "අද",
+  calAdd: "මගේ දින දර්ශනයට එක් කරන්න",
   upcoming: "ඉදිරියට",
   past: "පසුගිය තරඟ",
   noUpcoming: "ඉදිරි තරඟ තවම ලැයිස්තුගත කර නැත.",
