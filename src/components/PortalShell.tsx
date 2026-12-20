@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, ChevronRight, Ellipsis, LayoutDashboard, LogOut, History, Settings, TrendingUp, UserCheck, UserRound, Users, X,
+  ChevronRight, Ellipsis, LayoutDashboard, LogOut, History, Settings, TrendingUp, UserCheck, UserRound, Users, X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,11 +9,12 @@ import {
   createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode,
 } from "react";
 import type { Dict } from "@/lib/dict/en";
-import { fill, type Lang } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
 import { signOut } from "@/lib/member-actions";
 import type { MemberRecord } from "@/lib/member-auth";
 import type { Dashboard } from "@/lib/member-dashboard";
 import { DashPendingButton } from "./DashPendingButton";
+import { PortalBell } from "./PortalBell";
 import { portalHref, portalViews, primaryViews, tabLabel, type PortalView, viewLabel } from "./portal-nav";
 
 const ICON: Record<PortalView, React.ComponentType<{ className?: string }>> = {
@@ -46,14 +47,6 @@ export function PortalLink({
 
 const initials = (name: string) =>
   name.replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase() || "SLA";
-
-function waitingCount(d: Dashboard | undefined) {
-  if (!d) return 0;
-  const coach = d.coach
-    ? (d.coach.requests?.length ?? 0) + (d.coach.marks?.length ?? 0)
-    : 0;
-  return coach + (d.marks?.filter((m) => m.status === "pending").length ?? 0);
-}
 
 function viewFromUrl(fallback: PortalView, allowed: PortalView[]) {
   if (typeof window === "undefined") return fallback;
@@ -111,10 +104,6 @@ export function PortalShell({
 
   const name = r.details?.full_name ?? r.display_name;
   const role = [r.details?.is_athlete && t.roleAthlete, r.details?.is_coach && t.roleCoach].filter(Boolean).join(" · ");
-  const waiting = waitingCount(d);
-  const bellView: PortalView = d?.coach && (d.coach.requests.length || d.coach.marks.length)
-    ? (d.is_athlete ? "squad" : "overview")
-    : "performance";
 
   return (
     <NavCtx.Provider value={go}>
@@ -171,11 +160,7 @@ export function PortalShell({
             </div>
             <p className="portal-crumb">{t.accountTitle} <ChevronRight className="size-3.5" aria-hidden /> <span>{viewLabel(t, view)}</span></p>
             <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-              <button type="button" className="portal-bell" aria-label={fill(t.portalNotifications, { count: String(waiting) })}
-                onClick={() => go(views.includes(bellView) ? bellView : "overview")}>
-                <Bell className="size-5" aria-hidden />
-                {waiting > 0 && <span className="portal-bell-dot">{waiting > 9 ? "9+" : waiting}</span>}
-              </button>
+              <PortalBell key={r.slaa_id} lang={lang} t={t} d={d} recordId={r.slaa_id} go={go} />
               <div className="hidden items-center gap-3 md:flex">
                 <span className="portal-avatar size-10 text-sm">{initials(name)}</span>
                 <span className="hidden leading-tight sm:block">

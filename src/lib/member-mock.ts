@@ -273,7 +273,7 @@ type MockEvent = {
 };
 type MockMark = {
   id: number; event: string; mark: string; year: number; competition: string | null;
-  status: "pending" | "approved" | "rejected" | "withdrawn"; note: string | null; at: string;
+  status: "pending" | "approved" | "rejected" | "withdrawn" | "previous"; note: string | null; at: string;
   spec?: string | null; sent_to?: "coach" | "sla";
 };
 type MockCoachLink = {
@@ -303,7 +303,7 @@ type MockCoachView = {
   past_count: number;
 };
 export type MockDashboard = {
-  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; privacy: MockPrivacy;
+  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; results_history?: boolean; privacy: MockPrivacy;
   events: MockEvent[]; marks: MockMark[]; coaches: MockCoachLink[]; coach: MockCoachView | null;
 };
 
@@ -326,6 +326,10 @@ const dashboards: Map<string, MockDashboard> = ((globalThis as unknown as { memb
       { id: 2, event: "100m", mark: "10.88", year: 2024, competition: "Junior Nationals", status: "approved", note: null, at: "2024-08-02" },
       { id: 3, event: "100m", mark: "11.05", year: 2023, competition: "Schools Meet", status: "approved", note: null, at: "2023-07-15" },
       { id: 4, event: "200m", mark: "22.40", year: 2023, competition: "Schools Meet", status: "approved", note: null, at: "2023-07-15" },
+      { id: 8, event: "100m", mark: "10.72", year: 2025, competition: "National Trials", status: "approved", note: null, at: "2025-06-20" },
+      { id: 5, event: "100m", mark: "10.79", year: 2025, competition: "Provincial Meet", status: "previous", note: null, at: "2025-03-10" },
+      { id: 6, event: "DT", mark: "27.30", year: 2024, competition: "Schools Meet", status: "approved", note: null, at: "2024-07-15", spec: "1.5kg" },
+      { id: 7, event: "DT", mark: "34.15", year: 2023, competition: "Schools Meet", status: "approved", note: null, at: "2023-07-15", spec: "1kg" },
     ],
     coaches: [
       { link: 11, coach_id: coachId, name: "R. K. Jayasinghe", district: "Galle", state: "active", primary: true, replaces: false, start_year: 2024, end_year: null },
@@ -392,7 +396,7 @@ function ownedBoard(tokenHash: string, slaaId: string) {
 
 export function dashboard(tokenHash: string, slaaId: string): MockDashboard | null {
   const d = ownedBoard(tokenHash, slaaId);
-  return d && { ...d, mark_options: true, spec_ranks: true };
+  return d && { ...d, mark_options: true, spec_ranks: true, results_history: true };
 }
 
 export function setPrivacy(tokenHash: string, slaaId: string, privacy: MockPrivacy) {
@@ -407,7 +411,7 @@ export function submitMark(tokenHash: string, slaaId: string, event: string, mar
   const d = ownedBoard(tokenHash, slaaId);
   if (!d?.is_athlete || !event || !mark || year < 1990) return "invalid" as const;
   if (check?.to === "sla" && !competition) return "competition" as const;
-  for (const m of d.marks) if (m.event === event && m.status === "pending") m.status = "withdrawn";
+  for (const m of d.marks) if (m.event === event && m.year === year && m.status === "pending") m.status = "withdrawn";
   const id = ++nextMarkId;
   d.marks.unshift({
     id, event, mark, year, competition: competition || null, status: "pending", note: null,

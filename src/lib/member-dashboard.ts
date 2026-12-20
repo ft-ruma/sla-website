@@ -35,7 +35,8 @@ export type MarkRow = {
   mark: string;
   year: number;
   competition: string | null;
-  status: "pending" | "approved" | "rejected" | "withdrawn";
+  /** "previous": a personal best that a better mark has replaced. */
+  status: "pending" | "approved" | "rejected" | "withdrawn" | "previous";
   note: string | null;
   at: string;
   spec?: string | null;
@@ -85,6 +86,8 @@ export type Dashboard = {
   mark_options?: boolean;
   /** Places are per implement weight or hurdle height. */
   spec_ranks?: boolean;
+  /** Earlier results can be sent too: they never replace a better personal best (migration 023). */
+  results_history?: boolean;
   privacy: Partial<Record<PrivacyKey, boolean>>;
   events: EventRow[];
   marks: MarkRow[];

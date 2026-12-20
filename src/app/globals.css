@@ -1380,6 +1380,12 @@ html.lenis, html.lenis body { height: auto; }
   border-radius: 999px; background: #ef4444; padding: 0 0.25rem; font-size: 0.65rem; font-weight: 800; color: white;
   box-shadow: 0 0 0 2px white;
 }
+.portal-top { position: relative; z-index: 20; }
+.portal-notif {
+  position: absolute; z-index: 30; top: calc(100% + 0.5rem); right: 0.75rem; left: 0.75rem; overflow: hidden;
+  border: 1px solid var(--color-line); border-radius: 1rem; background: white; box-shadow: 0 18px 45px -12px rgb(7 8 28 / 0.3);
+}
+@media (min-width: 640px) { .portal-notif { right: 0; left: auto; width: 23rem; } }
 .portal-body { display: flex; flex-direction: column; gap: 1.5rem; padding: 1.25rem; }
 @media (min-width: 640px) { .portal-body { padding: 2rem; } }
 

@@ -60,7 +60,7 @@ export default async function AccountPage({
   ) : null;
 
   const overview = d?.is_athlete
-    ? <AthleteOverview lang={lang} t={t} r={r} d={d} ev={s.ev} />
+    ? <AthleteOverview lang={lang} t={t} r={r} d={d} />
     : d?.is_coach && d.coach
       ? <>
           <PortalHeading title={t.portalNavDashboard} intro={fill(t.portalWelcome, { name: (r.details?.full_name ?? r.display_name).split(/\s+/)[0] })} r={r} t={t} />

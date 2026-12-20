@@ -4,27 +4,19 @@ import {
   BadgeCheck, Check, Clock, Eye, IdCard, Pencil, Plus, ShieldCheck, TrendingUp, UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Notice } from "@/components/bits";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
 import { fill, formatDate, type Lang } from "@/lib/i18n";
 import { sameSpec } from "@/lib/event-specs";
-import { EVENTS } from "@/lib/events";
-import { bestPerYear, type MarkPoint } from "@/lib/marks";
 import type { MemberRecord } from "@/lib/member-auth";
 import type { Dashboard, MarkRow } from "@/lib/member-dashboard";
-import { markStatus, withSpec } from "./mark-text";
+import { eventLabel, markStatus, withSpec } from "./mark-text";
+import { EventProgress } from "./EventProgress";
 import { PortalLink } from "./PortalShell";
 
 export type { PortalView } from "./portal-nav";
 export { portalHref, portalViews, viewLabel } from "./portal-nav";
-
-const EXTRA_EVENTS: Record<string, string> = {
-  "3000m": "3000m", RW: "Race walk", HM: "Half marathon", XC: "Cross country", "4x400mX": "4×400m mixed relay",
-};
-const eventLabel = (lang: Lang, code: string) =>
-  EVENTS.find((e) => e.code === code)?.name[lang] ?? EXTRA_EVENTS[code] ?? code;
 
 const initials = (name: string) =>
   name.replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase() || "SLA";
@@ -48,51 +40,6 @@ export function PortalHeading({ title, intro, r, t }: { title: string; intro?: s
 // Overview
 // ---------------------------------------------------------------------
 
-/** Performance line: y axis with values, a label on every point, years along the bottom. */
-function ProgressChart({ points, label, compact = false }: { points: MarkPoint[]; label: string; compact?: boolean }) {
-  // compact: a narrower drawing for phones, so its labels stay readable when scaled to the screen
-  const W = compact ? 270 : 440, H = compact ? 210 : 230, L = compact ? 36 : 46, R = compact ? 20 : 22, T = 26, B = 30;
-  const vals = points.map((p) => p.value);
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = (hi - lo || Math.abs(hi) * 0.05 || 1) * 0.25;
-  lo -= pad; hi += pad;
-  const x = (i: number) => L + (points.length === 1 ? (W - L - R) / 2 : (i / (points.length - 1)) * (W - L - R));
-  const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  const ticks = [0, 1, 2, 3, 4].map((k) => hi - (k / 4) * (hi - lo));
-  const fmt = (v: number) => (Math.abs(hi - lo) < 10 ? v.toFixed(1) : Math.round(v).toString());
-  // long careers: write every 2nd, 3rd… point so the labels never touch, always including the latest
-  const every = Math.ceil(points.length / (compact ? 5 : 7));
-  const labelled = (i: number) => (points.length - 1 - i) % every === 0;
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
-      {ticks.map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e7eaf3" />
-          <text x={L - 10} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#6b7080">{fmt(v)}</text>
-        </g>
-      ))}
-      <path d={`${line} L${x(points.length - 1)},${H - B} L${x(0)},${H - B} Z`} fill={`url(#${compact ? "portal-area-c" : "portal-area"})`} />
-      <defs>
-        <linearGradient id={compact ? "portal-area-c" : "portal-area"} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0607f8" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#0607f8" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={line} fill="none" stroke="#0607f8" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => (
-        <g key={p.year}>
-          <circle cx={x(i)} cy={y(p.value)} r={4.5} fill="#0607f8" stroke="#fff" strokeWidth={2} />
-          {labelled(i) && <>
-            <text x={x(i)} y={y(p.value) - 11} textAnchor="middle" fontSize={12} fontWeight={700} fill="#1f2937">{p.mark}</text>
-            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#6b7080">{p.year}</text>
-          </>}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 type ResultRow = { key: string; year: number | null; event: string; mark: string; competition: string | null; pb: boolean; spec?: string | null };
 
 /** Approved marks, newest first, plus any personal best not among them. */
@@ -100,7 +47,7 @@ function resultRows(d: Dashboard): ResultRow[] {
   const pbOf = new Map(d.events.map((e) => [e.code, e]));
   const isPb = (m: MarkRow) => pbOf.get(m.event)?.pb === m.mark && sameSpec(pbOf.get(m.event)?.spec, m.spec);
   const rows: ResultRow[] = d.marks
-    .filter((m) => m.status === "approved")
+    .filter((m) => m.status === "approved" || m.status === "previous")
     .sort((a, b) => b.year - a.year || b.at.localeCompare(a.at))
     .map((m) => ({ key: `m${m.id}`, year: m.year, event: m.event, mark: m.mark, competition: m.competition, pb: isPb(m), spec: m.spec }));
   for (const e of d.events) {
@@ -110,16 +57,10 @@ function resultRows(d: Dashboard): ResultRow[] {
   return rows.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
 }
 
-export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r: MemberRecord; d: Dashboard; ev?: string }) {
+export function AthleteOverview({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberRecord; d: Dashboard }) {
   const p = r.details;
   const name = p?.full_name ?? r.display_name;
   const main = [...d.events].sort((a, b) => a.priority - b.priority)[0];
-  const series = d.events.map((e) => ({
-    code: e.code,
-    points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)), { year: e.pb_year, mark: e.pb }]),
-  })).filter((s) => s.points.length > 0);
-  const [eventCode, setEventCode] = useState(ev);
-  const chosen = series.find((s) => s.code === eventCode) ?? [...series].sort((a, b) => b.points.length - a.points.length)[0];
   const results = resultRows(d).slice(0, 6);
   const first = name.split(/\s+/)[0];
   const sendHash = `send-${r.slaa_id}`;
@@ -173,56 +114,37 @@ export function AthleteOverview({ lang, t, r, d, ev }: { lang: Lang; t: Dict; r:
         </section>
       </div>
 
-      <div className="grid gap-6 md:max-lg:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.45fr_1fr]">
-        <section className="portal-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="portal-h2">{t.portalProgressTitle}</h2>
-              {chosen && <p className="mt-0.5 text-sm text-muted">{eventLabel(lang, chosen.code)} ({t.dashPb})</p>}
-            </div>
-            {series.length > 1 && (
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.dashEvent}>
-                {series.map((s) => (
-                  <button key={s.code} type="button" onClick={() => setEventCode(s.code)}
-                    aria-current={s.code === chosen?.code ? "true" : undefined} className="portal-chip">
-                    {eventLabel(lang, s.code)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="@container mt-4">
-            {chosen && chosen.points.length >= 2
-              ? <>
-                  <div className="@sm:hidden"><ProgressChart compact points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
-                  <div className="hidden @sm:block"><ProgressChart points={chosen.points} label={`${eventLabel(lang, chosen.code)}: ${chosen.points.map((q) => `${q.year} ${q.mark}`).join(", ")}`} /></div>
-                </>
-              : <p className="py-12 text-center text-sm text-muted">{t.portalProgressEmpty}</p>}
-          </div>
-        </section>
+      <section className="portal-card">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h2 className="portal-h2">{t.portalProgressTitle}</h2>
+          <PortalLink view="performance" hash={d.results_history ? sendHash : undefined} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[#0607f8] hover:underline lg:min-h-0">
+            {d.results_history ? t.progAdd : t.dashViewAll}
+          </PortalLink>
+        </div>
+        <EventProgress lang={lang} t={t} d={d} />
+      </section>
 
-        <section className="portal-card">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="portal-h2">{t.portalRecentResults}</h2>
-            <PortalLink view="history" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[#0607f8] hover:underline lg:min-h-0">{t.dashViewAll}</PortalLink>
-          </div>
-          {results.length ? (
-            <table className="portal-table portal-table-tight mt-3">
-              <thead><tr><th>{t.dashYear}</th><th>{t.dashEvent}</th><th>{t.portalResult}</th><th className="text-center">{t.portalPbShort}</th></tr></thead>
-              <tbody>
-                {results.map((x) => (
-                  <tr key={x.key}>
-                    <td className="text-muted">{x.year ?? "—"}</td>
-                    <td>{withSpec(eventLabel(lang, x.event), x.spec)}</td>
-                    <td className="font-mono font-bold">{x.mark}</td>
-                    <td className="text-center">{x.pb ? <Check className="mx-auto size-4 text-emerald-600" aria-label={t.dashPb} /> : <span className="text-ink/30">–</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="py-10 text-center text-sm text-muted">{t.portalNoResults}</p>}
-        </section>
-      </div>
+      <section className="portal-card">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="portal-h2">{t.portalRecentResults}</h2>
+          <PortalLink view="history" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[#0607f8] hover:underline lg:min-h-0">{t.dashViewAll}</PortalLink>
+        </div>
+        {results.length ? (
+          <table className="portal-table portal-table-tight mt-3">
+            <thead><tr><th>{t.dashYear}</th><th>{t.dashEvent}</th><th>{t.portalResult}</th><th className="text-center">{t.portalPbShort}</th></tr></thead>
+            <tbody>
+              {results.map((x) => (
+                <tr key={x.key}>
+                  <td className="text-muted">{x.year ?? "—"}</td>
+                  <td>{withSpec(eventLabel(lang, x.event), x.spec)}</td>
+                  <td className="font-mono font-bold">{x.mark}</td>
+                  <td className="text-center">{x.pb ? <Check className="mx-auto size-4 text-emerald-600" aria-label={t.dashPb} /> : <span className="text-ink/30">–</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="py-10 text-center text-sm text-muted">{t.portalNoResults}</p>}
+      </section>
 
       <section className="portal-card bg-[#f7f8fc] max-sm:hidden">
         <h2 className="portal-h2 flex items-center gap-2"><Pencil className="size-4 text-[#0607f8]" aria-hidden /> {t.portalUpdateTitle}</h2>
@@ -291,7 +213,7 @@ export function ProfileView({ lang, t, r }: { lang: Lang; t: Dict; r: MemberReco
 
 const STATUS_TONE: Record<MarkRow["status"], string> = {
   approved: "bg-emerald-50 text-emerald-700", pending: "bg-amber-50 text-amber-700",
-  rejected: "bg-red-50 text-red-700", withdrawn: "bg-slate-100 text-slate-600",
+  rejected: "bg-red-50 text-red-700", withdrawn: "bg-slate-100 text-slate-600", previous: "bg-slate-100 text-slate-600",
 };
 
 export function HistoryView({ lang, t, r, d }: { lang: Lang; t: Dict; r: MemberRecord; d: Dashboard }) {

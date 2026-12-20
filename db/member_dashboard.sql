@@ -182,6 +182,8 @@ BEGIN
     'mark_options', true,
     -- places are per implement weight or hurdle height
     'spec_ranks', true,
+    -- earlier results can be sent without losing a better personal best
+    'results_history', true,
     'privacy', (SELECT privacy FROM member WHERE slaa_id = p_slaa_id),
     'events', CASE WHEN is_athlete THEN events_of(p_slaa_id) ELSE '[]'::jsonb END,
     'marks', coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -189,7 +191,7 @@ BEGIN
         'spec', s.spec, 'sent_to', s.sent_to, 'status', s.status, 'note', s.note, 'at', s.created_at::date) ORDER BY s.created_at DESC)
       -- approved marks are kept for the PB-over-time chart
       FROM (SELECT * FROM pb_submission WHERE athlete_id = p_slaa_id
-              AND (status IN ('pending', 'approved') OR decided_at > now() - interval '30 days')
+              AND (status IN ('pending', 'approved', 'previous') OR decided_at > now() - interval '30 days')
             ORDER BY created_at DESC LIMIT 60) s), '[]'::jsonb),
     'coaches', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'link', ac.id, 'coach_id', ac.coach_id, 'name', display_name(ac.coach_id), 'district', cm.district,
@@ -224,7 +226,7 @@ END $$;
 --    SLA staff in the admin panel ('sla', which needs the competition).
 --    p_spec: implement weight, hurdle height or take-off board, if any.
 --    result: 'ok' | 'invalid' | 'competition' | 'limited'. A new mark for
---    the same event replaces one still waiting. At most 20 a day.
+--    the same event and year replaces one still waiting. At most 20 a day.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION web.member_submit_mark(
   p_token_hash text, p_slaa_id text, p_event text, p_mark text, p_year int, p_competition text,
@@ -244,11 +246,11 @@ BEGIN
   IF p_to = 'sla' AND trim(coalesce(p_competition, '')) = '' THEN
     RETURN 'competition';
   END IF;
-  IF (SELECT count(*) FROM pb_submission WHERE athlete_id = p_slaa_id AND created_at > now() - interval '1 day') >= 20 THEN
+  IF (SELECT count(*) FROM pb_submission WHERE athlete_id = p_slaa_id AND status <> 'previous' AND created_at > now() - interval '1 day') >= 20 THEN
     RETURN 'limited';
   END IF;
   UPDATE pb_submission SET status = 'withdrawn', decided_at = now(), decided_by = 'athlete'
-  WHERE athlete_id = p_slaa_id AND event_code = p_event AND status = 'pending';
+  WHERE athlete_id = p_slaa_id AND event_code = p_event AND mark_year = p_year AND status = 'pending';
   INSERT INTO pb_submission (athlete_id, event_code, mark, mark_year, competition, spec, sent_to)
   VALUES (p_slaa_id, p_event, p_mark, p_year, nullif(trim(p_competition), ''), nullif(p_spec, ''), p_to);
   RETURN 'ok';

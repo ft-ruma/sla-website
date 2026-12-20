@@ -1,12 +1,12 @@
 import type { Dict } from "@/lib/dict/en";
 import { fill } from "@/lib/i18n";
-import { fieldGap, lowerIsBetter, standing, type MarkPoint } from "@/lib/marks";
+import { fieldGap, lowerIsBetter, standing } from "@/lib/marks";
 
 export { fieldGap, improvement, standing, topPercent } from "@/lib/marks";
 
 // Charts for the member dashboard, drawn as plain SVG on the server. Each one
-// answers a question: "how high do I rank?" (RankRing) and "am I improving,
-// and by how much?" (TrendChart). Marks carry hover titles; the numbers are
+// answers a question, like "how high do I rank?" (RankRing). Progress over
+// time is in EventProgress.tsx. Marks carry hover titles; the numbers are
 // always written out beside the chart too.
 
 export function RankRing({ place, field, size = 76, label }: { place: number; field: number; size?: number; label: string }) {
@@ -20,76 +20,6 @@ export function RankRing({ place, field, size = 76, label }: { place: number; fi
       <circle cx={38} cy={38} r={r} fill="none" stroke={podium ? "var(--color-gold)" : "var(--color-accent)"}
         strokeWidth={7} strokeLinecap="round" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 38 38)" />
       <text x={38} y={43} textAnchor="middle" fontSize={20} fontWeight={800} fill="currentColor">#{place}</text>
-    </svg>
-  );
-}
-
-type TrendProps = { code: string; points: MarkPoint[]; label: string; tall?: boolean };
-
-/** Marks over the years. Narrow cards get a narrower drawing, so its labels stay readable. */
-export function TrendChart(props: TrendProps) {
-  return (
-    <div className="@container">
-      <div className="@sm:hidden"><TrendDrawing {...props} compact /></div>
-      <div className="hidden @sm:block"><TrendDrawing {...props} /></div>
-    </div>
-  );
-}
-
-/** "Better" is always drawn upwards, with a soft area under the line. */
-function TrendDrawing({ code, points, label, tall = false, compact = false }: TrendProps & { compact?: boolean }) {
-  const W = compact ? (tall ? 262 : 226) : 420, H = tall ? 190 : compact ? 120 : 110, L = 14, R = tall ? 44 : 64, T = tall ? 46 : 18, B = 26;
-  const years = points.map((p) => p.year), values = points.map((p) => p.value);
-  const y0 = Math.min(...years), y1 = Math.max(...years);
-  const v0 = Math.min(...values), v1 = Math.max(...values);
-  const span = v1 - v0 || 1;
-  const x = (year: number) => L + ((year - y0) / (y1 - y0 || 1)) * (W - L - R);
-  const y = (v: number) => T + (lowerIsBetter(code) ? (v - v0) / span : (v1 - v) / span) * (H - T - B);
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.year).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  const base = H - B;
-  const area = `${line} L${x(y1).toFixed(1)},${base} L${x(y0).toFixed(1)},${base} Z`;
-  const last = points[points.length - 1];
-  const gid = `g-${code.replace(/\W/g, "")}-${tall ? "t" : "s"}${compact ? "c" : ""}`;
-  // long careers: skip years so the labels never touch, always keeping the latest
-  const every = Math.ceil((years.length * 34) / (W - L - R));
-  const midY = [0.25, 0.5, 0.75].map((f) => T + f * (H - T - B));
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--color-brand)" stopOpacity={0.32} />
-          <stop offset="100%" stopColor="var(--color-brand)" stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      {midY.map((yy) => (
-        <line key={yy} x1={L} x2={W - R} y1={yy} y2={yy} stroke="var(--color-line)" strokeDasharray="3 5" />
-      ))}
-      <line x1={L} x2={W - R} y1={base} y2={base} stroke="var(--color-line)" strokeWidth={1} />
-      <path d={area} fill={`url(#${gid})`} />
-      <path d={line} fill="none" stroke="var(--color-brand)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => (
-        <g key={p.year}>
-          <circle cx={x(p.year)} cy={y(p.value)} r={14} fill="transparent">
-            <title>{`${p.year}: ${p.mark}`}</title>
-          </circle>
-          <circle cx={x(p.year)} cy={y(p.value)} r={p === last ? 6 : 4.5} fill="var(--color-brand)" stroke="#fff" strokeWidth={2.5} pointerEvents="none" />
-          {(points.length - 1 - i) % every === 0 && (
-            <text x={x(p.year)} y={H - 6} fontSize={11} fill="var(--color-muted)"
-              textAnchor={p.year === y0 ? "start" : "middle"}>{p.year}</text>
-          )}
-        </g>
-      ))}
-      {tall && (
-        <g>
-          <rect x={x(last.year) - 39} y={y(last.value) - 36} width={78} height={28} rx={8} fill="var(--color-night)" />
-          <text x={x(last.year) - 39 + 39} y={y(last.value) - 17} textAnchor="middle"
-            fontSize={11} fontWeight={800} fill="#fff" fontFamily="var(--font-mono, monospace)">{last.mark}</text>
-        </g>
-      )}
-      {!tall && (
-        <text x={x(last.year) + 10} y={y(last.value) + 4} fontSize={13} fontWeight={800} fill="var(--color-ink)"
-          fontFamily="var(--font-mono, monospace)">{last.mark}</text>
-      )}
     </svg>
   );
 }

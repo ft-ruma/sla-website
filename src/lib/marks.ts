@@ -1,6 +1,8 @@
 import type { Dict } from "./dict/en";
+import { rankedBySpec } from "./event-specs";
 import { EVENTS } from "./events";
 import { fill } from "./i18n";
+import type { EventRow, MarkRow } from "./member-dashboard";
 
 // Marks as numbers, for charts: seconds for times ("10.85", "1:52.30",
 // "2:15:30"; "2.15.30" is read as 2:15.30), metres for distances and
@@ -34,13 +36,60 @@ export function bestPerYear(code: string, marks: { year: number | null; mark: st
   return [...byYear.values()].sort((a, b) => a.year - b.year);
 }
 
+export type Result = MarkPoint & {
+  key: string; competition: string | null; pb: boolean;
+  /** "registered": the personal best on the registration, not among the marks sent since. */
+  status: "approved" | "previous" | "registered";
+};
+export type EventSeries = { code: string; spec: string | null; points: Result[] };
+
+/**
+ * Every result per event, oldest first, for the progress charts. Throws and
+ * hurdles get one series per weight or height, as the marks cannot be
+ * compared. A result only has a year, so within a year the order is the one
+ * they were sent in; a personal best without a year comes last, as year 0.
+ */
+export function eventSeries(events: EventRow[], marks: MarkRow[]): EventSeries[] {
+  const codes = [...new Set([...[...events].sort((a, b) => a.priority - b.priority).map((e) => e.code), ...marks.map((m) => m.event)])];
+  return codes.flatMap((code) => {
+    const e = events.find((x) => x.code === code);
+    const split = rankedBySpec(code);
+    const groups = new Map<string, (Result & { at: string; id: number })[]>();
+    const add = (spec: string | null | undefined, r: Omit<Result, "value"> & { at: string; id: number }) => {
+      const value = markValue(r.mark);
+      if (value === null) return;
+      const key = split ? spec ?? "" : "";
+      groups.set(key, [...(groups.get(key) ?? []), { ...r, value }]);
+    };
+    let pbSeen = false;
+    for (const m of marks) {
+      if (m.event !== code || (m.status !== "approved" && m.status !== "previous")) continue;
+      const spec = m.spec ?? e?.spec;
+      const pb: boolean = !pbSeen && m.mark === e?.pb && m.year === e.pb_year && (!split || (spec ?? "") === (e.spec ?? ""));
+      pbSeen ||= pb;
+      add(spec, { key: `m${m.id}`, year: m.year, mark: m.mark, competition: m.competition, pb, status: m.status, at: m.at, id: m.id });
+    }
+    if (e?.pb && !pbSeen)
+      add(e.spec, { key: `pb${code}`, year: e.pb_year ?? 0, mark: e.pb, competition: e.competition, pb: true, status: "registered", at: "", id: 0 });
+    return [...groups]
+      .sort(([, a], [, b]) => Number(b.some((r) => r.pb)) - Number(a.some((r) => r.pb)) || b.length - a.length)
+      .map(([spec, rows]) => ({
+        code, spec: spec || null,
+        points: rows.sort((a, b) => (a.year || 9999) - (b.year || 9999) || a.at.localeCompare(b.at)
+            // the same day: the replaced personal best came before the mark that replaced it
+            || Number(b.status === "previous") - Number(a.status === "previous") || a.id - b.id)
+          .map(({ key, year, mark, value, competition, pb, status }) => ({ key, year, mark, value, competition, pb, status })),
+      }));
+  });
+}
+
 /** Share of the field at or below this place: first place = 1. */
 export const standing = (place: number, field: number) => (field - place + 1) / field;
 /** "Top 17%": the place as a share of the field, rounded up. */
 export const topPercent = (place: number, field: number) => Math.max(1, Math.ceil((place / field) * 100));
 
 /** How a series of marks changed from the first year to the last, as text. */
-export function improvement(code: string, points: MarkPoint[], t: Dict) {
+export function improvement(code: string, points: MarkPoint[], t: Pick<Dict, "dashImproved" | "dashNotImproved">) {
   if (points.length < 2) return null;
   const first = points[0], last = points[points.length - 1];
   const lower = lowerIsBetter(code);

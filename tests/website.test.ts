@@ -10,7 +10,7 @@ import { formatDateRange } from "@/lib/i18n";
 import { LANGS } from "@/lib/langs";
 import { maskEmail } from "@/lib/mask";
 import { parseMarkInput, parseRows, rowsToText } from "@/lib/mark-input";
-import { bestPerYear, fieldGap, improvement, markValue, standing, topPercent } from "@/lib/marks";
+import { bestPerYear, eventSeries, fieldGap, improvement, markValue, standing, topPercent } from "@/lib/marks";
 import { isValidSlaaId, normalizeSlaaId } from "@/lib/slaa-id";
 
 describe("rankings per weight and height", () => {
@@ -20,6 +20,33 @@ describe("rankings per weight and height", () => {
     expect(list.sort()).toEqual(Object.keys(EVENT_SPECS).filter(rankedBySpec).sort());
     expect(rankedBySpec("TJ")).toBe(false);
     expect(rankedBySpec("100m")).toBe(false);
+  });
+});
+
+describe("progress in each event", () => {
+  const event = (code: string, pb: string | null, pb_year: number | null, spec: string | null = null) =>
+    ({ code, priority: 1, pb, pb_year, competition: "Registered meet", verified: false, place: null, field: null, spec });
+  const mark = (id: number, code: string, m: string, year: number, at: string, o: object = {}) =>
+    ({ id, event: code, mark: m, year, competition: null, status: "approved" as const, note: null, at, spec: null, ...o });
+
+  it("keeps two results of the same year, in the order they were sent", () => {
+    const [s] = eventSeries([event("LJ", "6.51", 2026)], [
+      mark(2, "LJ", "6.51", 2026, "2026-12-20"), mark(9, "LJ", "6.46", 2026, "2026-12-20", { status: "previous" }),
+      mark(3, "LJ", "6.10", 2024, "2026-12-21"), mark(4, "LJ", "7.00", 2026, "2026-12-21", { status: "rejected" }),
+    ]);
+    expect(s.points.map((p) => [p.year, p.mark, p.pb])).toEqual([[2024, "6.10", false], [2026, "6.46", false], [2026, "6.51", true]]);
+  });
+
+  it("adds the registered personal best, and leaves out events without a result", () => {
+    const all = eventSeries([event("TJ", "13.43", 2026), event("100m", null, null), event("HJ", "1.90", null)], []);
+    expect(all.map((s) => [s.code, s.points[0].status, s.points[0].year])).toEqual([["TJ", "registered", 2026], ["HJ", "registered", 0]]);
+  });
+
+  it("never draws two weights on one line", () => {
+    const all = eventSeries([event("DT", "31.00", 2026, "1.5kg")], [
+      mark(1, "DT", "35.00", 2024, "2024-01-01", { spec: "1kg" }), mark(2, "DT", "27.00", 2025, "2025-01-01", { spec: "1.5kg" }),
+    ]);
+    expect(all.map((s) => [s.spec, s.points.map((p) => p.mark)])).toEqual([["1.5kg", ["27.00", "31.00"]], ["1kg", ["35.00"]]]);
   });
 });
 

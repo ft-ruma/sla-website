@@ -1,23 +1,24 @@
 import {
   BadgeCheck, CalendarDays, Check, CircleCheck, Clock, EyeOff, MapPin, Search, Send,
-  TrendingDown, TrendingUp, Trophy, UserCheck, Users, X,
+  Trophy, UserCheck, Users, X,
 } from "lucide-react";
 import { Badge, Notice } from "@/components/bits";
 import * as act from "@/lib/dashboard-actions";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
-import { rankedBySpec, sameSpec, specLabel } from "@/lib/event-specs";
+import { rankedBySpec, specLabel } from "@/lib/event-specs";
 import { EVENTS } from "@/lib/events";
 import { fill, formatDate, type Lang } from "@/lib/i18n";
-import { bestPerYear } from "@/lib/marks";
+import { bestPerYear, eventSeries } from "@/lib/marks";
 import type { MemberRecord } from "@/lib/member-auth";
 import type { CoachHit, CoachView, Dashboard, EventRow, MarkRow, PrivacyKey } from "@/lib/member-dashboard";
 import {
   CoachingTimeline, Columns, Donut, FieldHistogram, GROUP_COLORS, improvement, RadarChart, RankRing, ScoreRing,
-  Sparkline, SplitBar, standing, StrengthBars, topPercent, TrendChart,
+  Sparkline, SplitBar, standing, StrengthBars, topPercent,
 } from "./DashboardCharts";
 import { markValue } from "@/lib/marks";
 import { markStatus, withSpec } from "./mark-text";
+import { EventProgress } from "./EventProgress";
 import { SendMarkForm } from "./SendMarkForm";
 import { DashPendingButton } from "./DashPendingButton";
 import { HubRailNav, type HubRailIcon } from "./HubRailNav";
@@ -424,12 +425,7 @@ export function RecordHero(props: {
 
 function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: EventRow; marks: MarkRow[]; slaaId: string }) {
   const name = eventLabel(lang, e.code);
-  const points = bestPerYear(e.code, [
-    ...marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)),
-    { year: e.pb_year, mark: e.pb },
-  ]);
-  const change = improvement(e.code, points, t);
-  const waiting = marks.find((m) => m.event === e.code && m.status === "pending");
+  const waiting = marks.filter((m) => m.event === e.code && m.status === "pending");
   const ranked = !!(e.place && e.field);
   const needsSpec = !!e.pb && !ranked && !e.spec && rankedBySpec(e.code);
   const rankText = ranked ? fill(t.dashChartRankTip, { event: name, place: String(e.place), field: String(e.field) }) : "";
@@ -462,48 +458,31 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
           {e.pb && (e.verified
             ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {e.verified_by === "sla" ? t.dashPbVerifiedSla : t.dashPbVerified}</Badge>
             : <Badge tone="grey"><Clock className="size-3.5" aria-hidden /> {t.dashPbUnverified}</Badge>)}
-          {change && (
-            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${change.better ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-clay"}`}>
-              {change.better ? <TrendingUp className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
-              {change.text}
-            </span>
-          )}
         </div>
         {needsSpec && (
           <p className="text-sm text-muted">{t.dashRankNeedsSpec}</p>
         )}
 
-        {(e.pb && e.dist && e.place && e.dist.length >= 3 && markValue(e.pb) !== null) || points.length >= 2 ? (
+        {e.pb && e.dist && e.place && e.dist.length >= 3 && markValue(e.pb) !== null && (
           <div className="rounded-2xl bg-[#f3f5fb] p-4">
-            <p className="mb-3 text-xs font-bold tracking-[0.12em] text-muted uppercase">{t.dashAnalysisTitle}</p>
-            {e.pb && e.dist && e.place && e.dist.length >= 3 && markValue(e.pb) !== null && (
-              <div className="mb-4 last:mb-0">
-                <p className="mb-2 text-xs font-semibold text-ink/70">{t.dashFieldTitle}</p>
-                <FieldHistogram code={e.code} dist={e.dist} mine={markValue(e.pb)!} place={e.place} t={t} />
-              </div>
-            )}
-            {points.length >= 2 ? (
-              <div>
-                <p className="mb-1 text-xs font-semibold text-ink/70">{t.dashProgressTitle}</p>
-                <TrendChart code={e.code} points={points} label={`${name}: ${points.map((p) => `${p.year} ${p.mark}`).join(", ")}`} />
-              </div>
-            ) : e.pb ? <p className="text-xs text-muted">{t.dashTrendEmpty}</p> : null}
+            <p className="mb-3 text-xs font-bold tracking-[0.12em] text-muted uppercase">{t.dashFieldTitle}</p>
+            <FieldHistogram code={e.code} dist={e.dist} mine={markValue(e.pb)!} place={e.place} t={t} />
           </div>
-        ) : null}
+        )}
 
-        {waiting && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm ring-1 ring-amber-200">
+        {waiting.map((m) => (
+          <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm ring-1 ring-amber-200">
             <span className="flex items-center gap-1.5 font-semibold">
               <Clock className="size-4 text-amber-600" aria-hidden />
-              {fill(waiting.sent_to === "sla" ? t.dashWaitingForSla : t.dashWaitingFor, { mark: withSpec(waiting.mark, waiting.spec), year: String(waiting.year) })}
+              {fill(m.sent_to === "sla" ? t.dashWaitingForSla : t.dashWaitingFor, { mark: withSpec(m.mark, m.spec), year: String(m.year) })}
             </span>
             <form action={act.withdrawMark}>
               <Hidden lang={lang} slaaId={slaaId} />
-              <input type="hidden" name="markId" value={waiting.id} />
+              <input type="hidden" name="markId" value={m.id} />
               <button className="min-h-11 px-1 text-sm font-bold text-brand underline underline-offset-2 lg:min-h-0 lg:text-xs">{t.dashWithdraw}</button>
             </form>
           </div>
-        )}
+        ))}
       </div>
     </article>
   );
@@ -520,6 +499,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   const recent = Date.now() - 30 * 86_400_000;
   const activity = d.marks
     .filter((m) => m.status === "pending" || Date.parse(m.at) > recent || m.status === "approved")
+    .filter((m) => m.status !== "previous")
     .slice(0, 6);
   const strength = d.events
     .filter((e) => e.place && e.field)
@@ -528,10 +508,8 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   const eventCodes = [...new Set([...d.events.map((e) => e.code), ...EVENTS.map((e) => e.code)])];
   const year = new Date().getFullYear();
 
-  const trendEvent = [...d.events]
-    .map((e) => ({ e, points: bestPerYear(e.code, [...d.marks.filter((m) => m.event === e.code && m.status === "approved" && sameSpec(m.spec, e.spec)), { year: e.pb_year, mark: e.pb }]) }))
-    .sort((a, b) => b.points.length - a.points.length || (a.e.place && a.e.field && b.e.place && b.e.field ? a.e.place / a.e.field - b.e.place / b.e.field : 0))[0];
-  const trendChange = trendEvent ? improvement(trendEvent.e.code, trendEvent.points, t) : null;
+  const trend = eventSeries(d.events, d.marks).sort((a, b) => b.points.length - a.points.length)[0];
+  const trendChange = trend ? improvement(trend.code, bestPerYear(trend.code, trend.points), t) : null;
   const insights: string[] = [];
   if (status !== "verified") insights.push(t.dashNextActionPending);
   else if (!active.length) insights.push(t.dashNextActionCoach);
@@ -539,7 +517,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   if (waitingMarks) insights.push(fill(t.dashInsightWaiting, { count: String(waitingMarks) }));
   const best = bestEvent(d.events);
   if (best) insights.push(fill(t.dashInsightBest, { event: eventLabel(lang, best.code), pct: String(topPercent(best.place!, best.field!)) }));
-  if (trendChange) insights.push(fill(t.dashInsightImprove, { event: eventLabel(lang, trendEvent!.e.code), delta: trendChange.text }));
+  if (trendChange) insights.push(fill(t.dashInsightImprove, { event: eventLabel(lang, trend.code), delta: trendChange.text }));
 
   const radarRows = strength.slice(0, 6).map((r) => ({ label: r.code, value: standing(r.place, r.field) }));
   const markSlices = [
@@ -567,31 +545,15 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           </div>
         )}
 
-        <div className="grid gap-5 md:max-lg:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.55fr_1fr]">
-          <div className={`${PANEL} sm:min-h-72`}>
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold">{t.dashPerformanceTrend}</h3>
-                <p className="text-xs text-muted">{t.dashTrendPick}</p>
-              </div>
-              <div className="flex gap-x-2 gap-y-1 max-lg:flex-wrap max-lg:items-center lg:flex-col lg:items-end">
-                {trendEvent && <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand">{eventLabel(lang, trendEvent.e.code)}</span>}
-                {trendChange && (
-                  <span className={`text-xs font-bold ${trendChange.better ? "text-emerald-600" : "text-clay"}`}>
-                    {trendChange.better ? "↑" : "↓"} {trendChange.text}
-                  </span>
-                )}
-              </div>
-            </div>
-            {trendEvent && trendEvent.points.length >= 2 ? (
-              <TrendChart
-                tall
-                code={trendEvent.e.code}
-                points={trendEvent.points}
-                label={`${eventLabel(lang, trendEvent.e.code)}: ${trendEvent.points.map((p) => `${p.year} ${p.mark}`).join(", ")}`}
-              />
-            ) : <p className="mt-10 text-sm text-muted">{t.dashNoTrendYet}</p>}
+        <div className={PANEL}>
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <h3 className="text-base font-bold">{t.dashPerformanceTrend}</h3>
+            {d.results_history && <a href={`#send-${d.slaa_id}`} className={`${LINK} inline-flex min-h-11 items-center lg:min-h-0`}>{t.progAdd}</a>}
           </div>
+          <EventProgress lang={lang} t={t} d={d} list />
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <div className={PANEL}>
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h3 className="text-base font-bold">{t.dashActivityTitle}</h3>
@@ -602,7 +564,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
                 {activity.slice(0, 5).map((m) => (
                   <li key={m.id} className="hub-match-row">
                     <span className={`hub-match-dot ${
-                      { pending: "is-pending", approved: "is-win", rejected: "is-loss", withdrawn: "is-draw" }[m.status]}`} aria-hidden />
+                      { pending: "is-pending", approved: "is-win", rejected: "is-loss", withdrawn: "is-draw", previous: "is-draw" }[m.status]}`} aria-hidden />
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eef1f8] text-[0.65rem] font-black text-brand">
                       {m.event.slice(0, 3)}
                     </span>
@@ -616,9 +578,6 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
               </ol>
             ) : <p className="text-sm text-muted">{t.dashActivityEmpty}</p>}
           </div>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
           <div className={PANEL}>
             <h3 className="text-base font-bold">{t.dashStrengthTitle}</h3>
             <p className="mt-1 mb-3 text-sm text-muted">{t.dashRadarHint}</p>
@@ -654,6 +613,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
           <p className="mt-2 text-sm text-muted">{d.mark_options
             ? (active.length ? t.dashSendMarkIntroBoth : t.dashSendMarkNoCoachBoth)
             : (active.length ? t.dashSendMarkIntro : t.dashSendMarkNoCoach)}</p>
+          {d.results_history && <p className="mt-1 text-sm text-muted">{t.dashSendPast}</p>}
           <SendMarkForm lang={lang} t={t} slaaId={d.slaa_id} year={year} hasCoach={active.length > 0} options={!!d.mark_options}
             events={eventCodes.map((code) => ({ code, label: eventLabel(lang, code) }))}
             specs={Object.fromEntries(d.events.map((e) => [e.code, e.spec]))} />
