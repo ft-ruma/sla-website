@@ -15,30 +15,6 @@ export const PAGES: Record<PageKey, InfoPage> = {
     },
     sections: [
       {
-        heading: { en: "Vision", si: "දැක්ම", ta: "நோக்கு" },
-        body: {
-          en: "To enable Sri Lankan Athletes reach excellence at the highest International Level Athletic Competitions bringing pride and honour to the country while developing friendship, respect, tolerance and understanding within the country and internationally.",
-          si: "රට තුළ සහ ජාත්‍යන්තරව මිත්‍රත්වය, ගෞරවය, ඉවසීම සහ අවබෝධය වර්ධනය කරමින්, රටට අභිමානයක් සහ ගෞරවයක් ගෙන දෙමින්, ඉහළම ජාත්‍යන්තර මට්ටමේ මලල ක්‍රීඩා තරඟවලදී විශිෂ්ටත්වයට ළඟා වීමට ශ්‍රී ලාංකික ක්‍රීඩකයින්ට හැකියාව ලබා දීම.",
-          ta: "நாட்டிற்குள்ளும் சர்வதேச அளவிலும் நட்பு, மரியாதை, சகிப்புத்தன்மை மற்றும் புரிந்துணர்வை வளர்த்து, நாட்டிற்குப் பெருமையும் கௌரவமும் சேர்க்கும் வகையில், மிக உயர்ந்த சர்வதேச மட்ட மெய்வல்லுநர் போட்டிகளில் இலங்கை வீரர்கள் சிறந்து விளங்க வழிவகுத்தல்.",
-        },
-      },
-      {
-        heading: { en: "Mission", si: "මෙහෙවර", ta: "பணி" },
-        body: {
-          en: "Sri Lanka Athletics’ mission is to encourage, guide, and develop athletes while also training, evaluating, and promoting coaches and trainers to provide the finest services and perform best practices in officiating in a professional manner.",
-          si: "ශ්‍රී ලංකා මලල ක්‍රීඩා සංගමයේ මෙහෙවර වන්නේ ක්‍රීඩකයින් දිරිමත් කිරීම, මඟ පෙන්වීම සහ දියුණු කිරීම මෙන්ම, විශිෂ්ටතම සේවාවන් සැපයීමට සහ තරඟ විනිශ්චයේ හොඳම භාවිතයන් වෘත්තීයමය අයුරින් ක්‍රියාත්මක කිරීමට පුහුණුකරුවන් සහ උපදේශකයින් පුහුණු කිරීම, ඇගයීම සහ ප්‍රවර්ධනය කිරීමයි.",
-          ta: "வீரர்களை ஊக்குவித்து, வழிகாட்டி, வளர்ப்பதும், மிகச்சிறந்த சேவைகளை வழங்கவும் போட்டி நடுவப் பணியில் சிறந்த நடைமுறைகளைத் தொழில்முறையாகச் செயற்படுத்தவும் பயிற்றுநர்களையும் பயிற்சியாளர்களையும் பயிற்றுவித்து, மதிப்பிட்டு, மேம்படுத்துவதும் இலங்கை மெய்வல்லுநர் சங்கத்தின் பணியாகும்.",
-        },
-      },
-      {
-        heading: { en: "Goal", si: "ඉලක්කය", ta: "இலக்கு" },
-        body: {
-          en: "Winning a medal at the Olympic Games 2028",
-          si: "2028 ඔලිම්පික් ක්‍රීඩා උළෙලේදී පදක්කමක් දිනා ගැනීම",
-          ta: "2028 ஒலிம்பிக் விளையாட்டுப் போட்டிகளில் பதக்கம் வெல்வது",
-        },
-      },
-      {
         heading: { en: "What we do", si: "අප කරන දේ", ta: "நாங்கள் செய்வது" },
         body: {
           en: "We organise national championships, select national teams, keep the national register of athletes, coaches and clubs, ratify national records and develop the sport in all 25 districts.",
@@ -205,3 +181,32 @@ export const PAGES: Record<PageKey, InfoPage> = {
     ],
   },
 };
+
+/** SLA's vision, mission and goal. Always shown on the About page, above the
+    sections that editors can change in /admin/pages. */
+export const ABOUT_STATEMENTS: PageSection[] = [
+  {
+    heading: { en: "Vision", si: "දැක්ම", ta: "நோக்கு" },
+    body: {
+      en: "To enable Sri Lankan Athletes reach excellence at the highest International Level Athletic Competitions bringing pride and honour to the country while developing friendship, respect, tolerance and understanding within the country and internationally.",
+      si: "රට තුළ සහ ජාත්‍යන්තරව මිත්‍රත්වය, ගෞරවය, ඉවසීම සහ අවබෝධය වර්ධනය කරමින්, රටට අභිමානයක් සහ ගෞරවයක් ගෙන දෙමින්, ඉහළම ජාත්‍යන්තර මට්ටමේ මලල ක්‍රීඩා තරඟවලදී විශිෂ්ටත්වයට ළඟා වීමට ශ්‍රී ලාංකික ක්‍රීඩකයින්ට හැකියාව ලබා දීම.",
+      ta: "நாட்டிற்குள்ளும் சர்வதேச அளவிலும் நட்பு, மரியாதை, சகிப்புத்தன்மை மற்றும் புரிந்துணர்வை வளர்த்து, நாட்டிற்குப் பெருமையும் கௌரவமும் சேர்க்கும் வகையில், மிக உயர்ந்த சர்வதேச மட்ட மெய்வல்லுநர் போட்டிகளில் இலங்கை வீரர்கள் சிறந்து விளங்க வழிவகுத்தல்.",
+    },
+  },
+  {
+    heading: { en: "Mission", si: "මෙහෙවර", ta: "பணி" },
+    body: {
+      en: "Sri Lanka Athletics’ mission is to encourage, guide, and develop athletes while also training, evaluating, and promoting coaches and trainers to provide the finest services and perform best practices in officiating in a professional manner.",
+      si: "ශ්‍රී ලංකා මලල ක්‍රීඩා සංගමයේ මෙහෙවර වන්නේ ක්‍රීඩකයින් දිරිමත් කිරීම, මඟ පෙන්වීම සහ දියුණු කිරීම මෙන්ම, විශිෂ්ටතම සේවාවන් සැපයීමට සහ තරඟ විනිශ්චයේ හොඳම භාවිතයන් වෘත්තීයමය අයුරින් ක්‍රියාත්මක කිරීමට පුහුණුකරුවන් සහ උපදේශකයින් පුහුණු කිරීම, ඇගයීම සහ ප්‍රවර්ධනය කිරීමයි.",
+      ta: "வீரர்களை ஊக்குவித்து, வழிகாட்டி, வளர்ப்பதும், மிகச்சிறந்த சேவைகளை வழங்கவும் போட்டி நடுவப் பணியில் சிறந்த நடைமுறைகளைத் தொழில்முறையாகச் செயற்படுத்தவும் பயிற்றுநர்களையும் பயிற்சியாளர்களையும் பயிற்றுவித்து, மதிப்பிட்டு, மேம்படுத்துவதும் இலங்கை மெய்வல்லுநர் சங்கத்தின் பணியாகும்.",
+    },
+  },
+  {
+    heading: { en: "Goal", si: "ඉලක්කය", ta: "இலக்கு" },
+    body: {
+      en: "Winning a medal at the Olympic Games 2028",
+      si: "2028 ඔලිම්පික් ක්‍රීඩා උළෙලේදී පදක්කමක් දිනා ගැනීම",
+      ta: "2028 ஒலிம்பிக் விளையாட்டுப் போட்டிகளில் பதக்கம் வெல்வது",
+    },
+  },
+];

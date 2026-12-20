@@ -8,4 +8,4 @@ export { NEWS } from "./news";
 export { COMPETITIONS } from "./competitions";
 export { RANKINGS } from "./rankings";
 export { RECORDS } from "./records";
-export { PAGES, type PageKey } from "./pages";
+export { ABOUT_STATEMENTS, PAGES, type PageKey } from "./pages";

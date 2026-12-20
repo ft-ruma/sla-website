@@ -12,7 +12,12 @@ export async function infoPageMeta(lang: Lang, key: PageKey, path: string) {
 }
 
 /** A plain content page: About, Development, Downloads, Privacy and so on. Edited in /admin/pages. */
-export async function InfoPageView({ lang, page: key }: { lang: Lang; page: PageKey }) {
+export async function InfoPageView({ lang, page: key, lead }: {
+  lang: Lang;
+  page: PageKey;
+  /** Shown above the editable sections. */
+  lead?: React.ReactNode;
+}) {
   const t = getDict(lang);
   const page = await getPage(key);
   const downloads = key === "downloads" ? await getDownloads() : [];
@@ -20,6 +25,7 @@ export async function InfoPageView({ lang, page: key }: { lang: Lang; page: Page
     <>
       <PageHero title={page.title[lang]} intro={page.intro[lang]} />
       <Container className="py-12">
+        {lead}
         <div className="flex max-w-3xl flex-col gap-10">
           {page.legalDraft && <Notice>{t.legalDraft}</Notice>}
           {key === "downloads" && (

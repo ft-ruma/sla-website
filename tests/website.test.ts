@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS } from "@/content";
+import { ABOUT_STATEMENTS, COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS } from "@/content";
 import { en } from "@/lib/dict/en";
 import { si } from "@/lib/dict/si";
 import { ta } from "@/lib/dict/ta";
@@ -62,6 +62,7 @@ describe("translations", () => {
     const texts = [
       ...NEWS.flatMap((n) => [n.title, n.summary]),
       ...COMPETITIONS.map((c) => c.name),
+      ...ABOUT_STATEMENTS.flatMap((s) => [s.heading, s.body]),
       ...Object.values(PAGES).flatMap((p) => [p.title, p.intro, ...p.sections.flatMap((s) => [s.heading, s.body])]),
     ];
     for (const text of texts) for (const l of LANGS) expect(text[l]?.trim(), text.en).toBeTruthy();
