@@ -195,7 +195,7 @@ export function LanguageLinks({ lang, label, tone = "bar" }: { lang: Lang; label
         {LANGS.map((l) => (
           <Link key={l} href={`/${l}${rest}`} lang={l} hrefLang={l} aria-current={l === lang ? "true" : undefined}
             onClick={() => { document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`; }}
-            className="px-1.5 py-0.5 text-xs font-bold tracking-wider text-white/45 uppercase hover:text-white aria-[current=true]:text-white">
+            className="px-1.5 py-0.5 text-xs font-bold tracking-wider text-white/75 uppercase hover:text-white aria-[current=true]:text-gold">
             {LANG_NAMES[l]}
           </Link>
         ))}

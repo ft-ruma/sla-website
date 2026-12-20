@@ -1,9 +1,10 @@
 import { ArrowRight, MapPin, Trophy } from "lucide-react";
 import Link from "next/link";
-import { Badge, Notice } from "@/components/bits";
-import { CATEGORY_COLOUR } from "@/components/CompetitionCard";
+import { ArrowLink, Badge, EmptyState } from "@/components/bits";
+import { CATEGORY_COLOUR, CompetitionCard } from "@/components/CompetitionCard";
 import { Container, PageHero } from "@/components/PageHero";
 import { getCompetitions } from "@/lib/cms";
+import { calendar } from "@/lib/competitions";
 import { districtName } from "@/lib/districts";
 import { fill, formatDate, formatDateRange } from "@/lib/i18n";
 import type { Dict } from "@/lib/dict/en";
@@ -16,7 +17,9 @@ export async function generateMetadata({ params }: LangParams) {
 
 export default async function ResultsPage({ params }: LangParams) {
   const { lang, t } = await pageLang(params);
-  const withResults = (await getCompetitions()).filter((c) => c.results?.length).sort((a, b) => b.start.localeCompare(a.start));
+  const competitions = await getCompetitions();
+  const next = calendar(competitions).upcoming.slice(0, 3);
+  const withResults = competitions.filter((c) => c.results?.length).sort((a, b) => b.start.localeCompare(a.start));
   return (
     <>
       <PageHero kicker={t.navCompete} title={t.resultsTitle} intro={t.resultsIntro} />
@@ -58,7 +61,20 @@ export default async function ResultsPage({ params }: LangParams) {
               );
             })}
           </ul>
-        ) : <Notice>{t.noResultsYet}</Notice>}
+        ) : (
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+            <div><EmptyState icon={Trophy}>{t.noResultsYet}</EmptyState></div>
+            {next.length > 0 && (
+              <div>
+                <div className="mb-5 flex items-end justify-between gap-4">
+                  <h2 className="text-2xl font-bold">{t.nextMeets}</h2>
+                  <ArrowLink href={`/${lang}/calendar`}>{t.fullCalendar}</ArrowLink>
+                </div>
+                {next.map((c) => <CompetitionCard key={c.id} c={c} lang={lang} t={t} />)}
+              </div>
+            )}
+          </div>
+        )}
       </Container>
     </>
   );

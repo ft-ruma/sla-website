@@ -7,17 +7,16 @@ import { LanguageLinks } from "./HeaderParts";
 import { fullNav } from "./nav";
 
 export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
-  const linkClass = "text-sm text-white/60 transition hover:text-white";
+  const linkClass = "text-sm text-white/75 transition hover:text-white";
   return (
-    <footer className="no-print grain relative overflow-hidden border-t-[3px] border-accent bg-night text-white">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(50rem_26rem_at_100%_100%,rgb(232_93_4/0.22),transparent_60%),radial-gradient(40rem_24rem_at_0%_0%,rgb(6_7_248/0.22),transparent_60%)]" />
+    <footer className="no-print bg-night text-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:gap-10 sm:px-6 sm:py-14 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
           <Link href={`/${lang}`} className="flex items-center gap-3">
             <Image src="/brand/sla-logo.png" alt="" width={44} height={44} className="size-11" />
             <span className="text-lg font-extrabold">{t.siteName}</span>
           </Link>
-          <p className="max-w-xs text-sm text-white/55">{t.footerAbout}</p>
+          <p className="max-w-xs text-sm text-white/65">{t.footerAbout}</p>
         </div>
         {fullNav(lang, t).map((g) => (
           <div key={g.title}>
@@ -38,10 +37,10 @@ export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
       </div>
       {/* Giant wordmark across the bottom of every page */}
       <div aria-hidden className="mx-auto max-w-6xl overflow-hidden px-4 sm:px-6">
-        <p className="display text-fire pb-4 text-[2.5rem] leading-[0.85] [overflow-wrap:anywhere] select-none sm:text-6xl lg:text-[5.5rem] ta:text-[2rem] sm:ta:text-6xl lg:ta:text-[5rem]">{t.siteName}</p>
+        <p className="display pb-5 text-[2.1rem] text-white [overflow-wrap:anywhere] select-none sm:text-6xl lg:text-[5.5rem] ta:text-[2rem] sm:ta:text-6xl lg:ta:text-[5rem]">{t.siteName}</p>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 text-xs text-white/45 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 text-xs text-white/65 sm:px-6 md:flex-row md:items-center md:justify-between">
           <span>© {new Date().getFullYear()} {t.siteName}. {t.rights}</span>
           <div className="flex flex-wrap items-center gap-5">
             <LanguageLinks lang={lang} label={t.language} tone="dark" />
@@ -55,7 +54,7 @@ export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${t.footerBuiltBy} ${t.footerAscendIt}`}
-            className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/55 transition hover:text-white"
+            className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/65 transition hover:text-white"
           >
             <span className="font-medium tracking-wide">{t.footerBuiltBy}</span>
             <Image
@@ -71,7 +70,7 @@ export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
             href="https://www.ascendit.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-white/45 underline-offset-2 hover:text-white hover:underline"
+            className="text-xs text-white/65 underline-offset-2 hover:text-white hover:underline"
           >
             www.ascendit.dev
           </a>

@@ -1,4 +1,5 @@
-import { Megaphone, Newspaper, ShieldCheck, Sprout } from "lucide-react";
+import { ArrowRight, Megaphone, Newspaper, ShieldCheck, Sprout } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { NewsCategory, NewsItem } from "@/content/types";
 import type { Dict } from "@/lib/dict/en";
@@ -9,10 +10,10 @@ const ICONS: Record<NewsCategory, React.ElementType> = {
 };
 
 const ART: Record<NewsCategory, string> = {
-  news: "from-[#2563eb] via-[#1e3a8a] to-[#0b1437]",
-  press: "from-[#fb923c] via-[#c2410c] to-[#3b1206]",
-  development: "from-[#34d399] via-[#047857] to-[#022c22]",
-  integrity: "from-[#a78bfa] via-[#5b21b6] to-[#1e1033]",
+  news: "from-[#3a3cff] via-[#0405b8] to-[#060746]",
+  press: "from-[#2b2f7a] via-[#14163a] to-[#07081c]",
+  development: "from-[#0e9ad6] via-[#075e92] to-[#07243f]",
+  integrity: "from-[#5f61ff] via-[#2e2fb5] to-[#12134f]",
 };
 
 /** Sprint lanes running towards the horizon. */
@@ -105,15 +106,9 @@ export function NewsArt({ category, size = "lg" }: { category: NewsCategory; siz
 }
 
 /** Uploaded cover photo: crop to the frame on cards; full file on article pages. */
-export function NewsPhoto({ id, className = "" }: { id: string; className?: string }) {
+export function NewsPhoto({ id, className = "", sizes = "(min-width: 1024px) 40vw, 100vw" }: { id: string; className?: string; sizes?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- served from the CMS
-    <img
-      src={`/api/cms/file/${id}`}
-      alt=""
-      className={className}
-      loading="lazy"
-    />
+    <Image src={`/api/cms/file/${id}`} alt="" fill sizes={sizes} className={className} />
   );
 }
 
@@ -148,18 +143,21 @@ export function NewsCard({ item, lang, t, variant = "card" }: {
 
   if (variant === "feature") {
     return (
-      <Link href={href} className="group relative flex min-h-[20rem] flex-col justify-end overflow-hidden rounded-3xl text-white sm:min-h-[24rem] lg:min-h-[26rem]">
-        <span className="absolute inset-0 transition duration-700 ease-out group-hover:scale-[1.03]">
-          <NewsVisual item={item} size="lg" />
+      <Link href={href} className="group grid h-full overflow-hidden rounded-card bg-night text-white sm:grid-cols-[1fr_1.1fr]">
+        {/* tall frame: SLA's own news posters are portrait */}
+        <span className="relative block min-h-80 overflow-hidden bg-brand sm:min-h-[27rem]">
+          <span className="absolute inset-0 transition duration-700 ease-out group-hover:scale-[1.04]">
+            <NewsVisual item={item} size="lg" />
+          </span>
         </span>
-        <div className="absolute inset-0 bg-linear-to-t from-black via-black/45 to-black/10" aria-hidden />
-        <div className="relative flex flex-col gap-3 p-6 pt-28 sm:p-10 sm:pt-32 lg:p-12 lg:pt-32">
-          <p className="text-xs font-bold tracking-[0.16em] text-white/85 uppercase">{t[`newsCat_${item.category}` as keyof Dict]}</p>
-          <span aria-hidden className="h-px w-16 bg-white/70" />
-          <h3 className="max-w-3xl text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl">{item.title[lang]}</h3>
-          <p className="max-w-xl text-base text-white/75 text-pretty">{item.summary[lang]}</p>
-          <span className="mt-1 text-sm font-medium underline decoration-white/50 underline-offset-4 group-hover:decoration-white">{t.readMore}</span>
-        </div>
+        <span className="flex flex-col justify-end gap-4 p-6 sm:p-8">
+          <span className="text-sm font-semibold text-white/75">
+            <span className="text-gold">{t[`newsCat_${item.category}` as keyof Dict]}</span> · <time dateTime={item.date}>{formatDate(lang, item.date, { day: "numeric", month: "short", year: "numeric" })}</time>
+          </span>
+          <span role="heading" aria-level={3} className="display text-[1.75rem] text-balance lg:text-[2.1rem] ta:text-[1.3rem] lg:ta:text-2xl">{item.title[lang]}</span>
+          <span className="text-white/80 text-pretty">{item.summary[lang]}</span>
+          <span className="mt-1 inline-flex items-center gap-2 font-bold">{t.readMore} <ArrowRight className="tile-arrow size-5 text-gold transition-transform group-hover:translate-x-1" aria-hidden /></span>
+        </span>
       </Link>
     );
   }
@@ -175,7 +173,7 @@ export function NewsCard({ item, lang, t, variant = "card" }: {
 
   return (
     <Link href={href} className="group card card-hover flex h-full flex-col p-3">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-night">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-night">
         <span className="absolute inset-0 transition duration-700 ease-out group-hover:scale-[1.04]">
           <NewsVisual item={item} size="md" />
         </span>

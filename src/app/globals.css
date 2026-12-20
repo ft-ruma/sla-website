@@ -2,24 +2,27 @@
 
 /* ta:… applies only on Tamil pages, where words run much wider than in English. */
 @custom-variant ta (&:is(html:lang(ta) *));
+@custom-variant en (&:is(html:lang(en) *));
+@custom-variant si (&:is(html:lang(si) *));
 
-/* Modern public site: white and warm-grey canvas, black type, orange as the
-   action colour, soft rounded corners. SLA blue stays on the logo and links. */
+/* The two colours of the SLA logo, at full strength: electric blue for the stage
+   and for actions, lion yellow for what matters most, near-black and white for
+   everything else. */
 @theme inline {
   --font-sans: var(--font-inter), var(--font-sinhala), var(--font-tamil), ui-sans-serif, system-ui, sans-serif;
   --color-brand: #0607f8;
   --color-brand-deep: #0405b8;
-  --color-accent: #e85d04;
+  --color-accent: #0607f8;
   --color-gold: #f8e800;
-  --color-clay: #c1121f;
-  --color-night: #111111;
-  --color-night-2: #1c1c1c;
+  --color-clay: #d3122a;
+  --color-night: #07081c;
+  --color-night-2: #14163a;
   --color-paper: #ffffff;
-  --color-ink: #111111;
-  --color-muted: #6b6b6b;
-  --color-line: #e6e6e6;
-  --color-sand: #f6f5f2;
-  --radius-card: 1.25rem;
+  --color-ink: #0b0c22;
+  --color-muted: #5a5d75;
+  --color-line: #e1e3ee;
+  --color-sand: #f1f2f9;
+  --radius-card: 0.5rem;
 }
 
 :root {
@@ -52,7 +55,7 @@
   display: grid;
   place-items: center;
   border-radius: 1rem;
-  background: linear-gradient(145deg, rgb(6 7 248 / 0.08), rgb(232 93 4 / 0.08));
+  background: linear-gradient(145deg, rgb(6 7 248 / 0.08), rgb(6 7 248 / 0.08));
   padding: 0.2rem;
   box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.05);
 }
@@ -183,7 +186,7 @@
   background: white;
 }
 .site-mega-link.is-active {
-  background: rgb(232 93 4 / 0.07);
+  background: rgb(6 7 248 / 0.07);
   color: var(--color-accent);
 }
 .site-mega-icon {
@@ -257,7 +260,7 @@
   font-size: 0.85rem;
   font-weight: 800;
   color: white;
-  box-shadow: 0 10px 22px -12px rgb(232 93 4 / 0.75);
+  box-shadow: 0 10px 22px -12px rgb(6 7 248 / 0.75);
   transition: opacity 0.12s ease, transform 0.12s ease;
 }
 .site-header-cta:hover { opacity: 0.94; }
@@ -349,6 +352,7 @@
     border-radius: 999px;
     background: var(--color-accent);
   }
+  footer .label::before { background: var(--color-gold); }
 
   /* Primary and secondary buttons — snappy, large enough to tap */
   .btn {
@@ -359,7 +363,7 @@
     min-height: 2.75rem;
     height: auto;
     padding: 0.7rem 1.4rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     font-size: 0.95rem;
     font-weight: 700;
     line-height: 1.2;
@@ -374,13 +378,17 @@
   @media (hover: hover) and (pointer: fine) {
     .btn:hover { transform: translateY(-1px); }
   }
-  .btn-primary { background: var(--color-accent); color: white; box-shadow: 0 8px 20px -8px rgb(232 93 4 / 0.6); }
+  .btn-primary { background: var(--color-brand); color: white; }
+  .btn-gold { background: var(--color-gold); color: var(--color-ink); }
   @media (hover: hover) and (pointer: fine) {
-    .btn-primary:hover { background: #d14f00; }
+    .btn-gold:hover { background: white; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { background: var(--color-brand-deep); }
   }
   .btn-dark { background: var(--color-night); color: white; }
   @media (hover: hover) and (pointer: fine) {
-    .btn-dark:hover { background: black; }
+    .btn-dark:hover { background: var(--color-night-2); }
   }
   .btn-ghost { background: white; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px rgb(17 17 17 / 0.15); }
   @media (hover: hover) and (pointer: fine) {
@@ -431,6 +439,8 @@
     background: var(--color-accent);
   }
 
+  .more-dark::before { background: var(--color-gold); }
+
   /* Tap targets used across public + admin */
   .tap {
     touch-action: manipulation;
@@ -478,10 +488,6 @@ html:lang(si) :is(h1, h2, h3), html:lang(ta) :is(h1, h2, h3) { line-height: 1.35
   to { transform: scale(1.06); }
 }
 
-/* the athlete's line on the track drawing itself */
-.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.4s 0.3s ease-out forwards; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -512,7 +518,6 @@ html:lang(si) :is(h1, h2, h3), html:lang(ta) :is(h1, h2, h3) { line-height: 1.35
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .live-dot, .rise { animation: none; }
-  .draw { animation: none; stroke-dashoffset: 0; }
   .btn:hover, .btn:active, .card-hover:hover, .card-hover:active { transform: none; }
   [class*="animate-\\[menu-"] { animation: none !important; }
 }
@@ -524,7 +529,7 @@ html:lang(si) :is(h1, h2, h3), html:lang(ta) :is(h1, h2, h3) { line-height: 1.35
   padding: 1rem 1rem 2rem;
   background:
     radial-gradient(90% 60% at 0% 0%, rgb(6 7 248 / 0.07), transparent 50%),
-    radial-gradient(70% 50% at 100% 0%, rgb(232 93 4 / 0.05), transparent 45%),
+    radial-gradient(70% 50% at 100% 0%, rgb(6 7 248 / 0.05), transparent 45%),
     #eef1f8;
 }
 @media (min-width: 1100px) {
@@ -1056,58 +1061,39 @@ html:lang(si) :is(h1, h2, h3), html:lang(ta) :is(h1, h2, h3) { line-height: 1.35
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ═══ Stadium-night design system ═══════════════════════════════════════
-   Condensed italic headlines, a moving ticker, scroll reveals, glowing
-   cards and grain on the dark stages. Sinhala and Tamil keep their own
-   letterforms: no forced uppercase or slant on those scripts. */
-:root {
-  --font-display: var(--font-barlow), var(--font-sinhala), var(--font-tamil), var(--font-inter), sans-serif;
+   Headlines in Archivo at its widest and heaviest, like a start-line board.
+   Sinhala and Tamil use the heaviest Noto, in their own letterforms. */
+/* next/font sets its variables on <body>, so this must be set there too. */
+body {
+  --font-display: var(--font-archivo), var(--font-sinhala), var(--font-tamil), sans-serif;
 }
 ::selection { background: var(--color-accent); color: white; }
 
 .display {
   font-family: var(--font-display);
   font-weight: 900;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
+  font-stretch: 118%;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
   overflow-wrap: normal; /* never split a headline word in two */
   word-break: normal;
 }
-html:lang(en) .display {
-  font-style: italic;
-  text-transform: uppercase;
-}
+html:lang(en) .display { text-transform: uppercase; }
 html:lang(si) .display, html:lang(ta) .display {
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.15;
   letter-spacing: 0;
 }
 /* Numbers in the display face: times, distances, counters */
 .num {
-  font-family: var(--font-barlow), var(--font-inter), sans-serif;
-  font-weight: 800;
-  font-style: italic;
+  font-family: var(--font-archivo), var(--font-inter), sans-serif;
+  font-weight: 900;
+  font-stretch: 100%;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
 }
-/* Hollow letters for oversized background words */
-.text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.18);
-}
-.text-outline-dark {
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgb(17 17 17 / 0.12);
-}
-/* Orange-to-gold gradient fill for the word that matters */
-.text-fire {
-  background: linear-gradient(100deg, #ff7a1a 0%, #ffb100 55%, #ff5a1f 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Film grain on dark sections (an inline SVG noise tile) */
 .grain { position: relative; isolation: isolate; }
 .grain::after {
@@ -1121,202 +1107,34 @@ html:lang(si) .display, html:lang(ta) .display {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Speed streaks racing across the hero */
-.streaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.streaks span {
-  position: absolute;
-  left: -40%;
-  height: 2px;
-  width: 38%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgb(255 122 26 / 0.9), transparent);
-  animation: streak 3.6s cubic-bezier(0.5, 0, 0.2, 1) infinite;
-}
-.streaks span:nth-child(2) { top: 34%; animation-delay: 1.1s; animation-duration: 4.2s; opacity: 0.6; }
-.streaks span:nth-child(3) { top: 61%; animation-delay: 2.3s; animation-duration: 3.2s; background: linear-gradient(90deg, transparent, rgb(80 90 255 / 0.9), transparent); }
-.streaks span:nth-child(4) { top: 82%; animation-delay: 0.5s; animation-duration: 5s; opacity: 0.5; }
-.streaks span:nth-child(1) { top: 18%; }
-@keyframes streak {
-  0% { transform: translateX(0); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translateX(400%); opacity: 0; }
-}
-
-/* Endless ticker: the list is rendered twice and slides by half its width */
-.marquee { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 38s linear infinite;
-}
-.marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-
-/* Cards that light up: a lift, an orange rim and a warm glow */
-@media (hover: hover) and (pointer: fine) {
-  .glow { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease; }
-  .glow:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 0 0 1.5px rgb(232 93 4 / 0.55), 0 24px 50px -22px rgb(232 93 4 / 0.55);
-  }
-}
-
 /* Sections rise into place as they scroll into view (where supported) */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 22%;
+      animation-range: entry 0 entry 9rem; /* finished early, so nothing sits half-faded */
     }
   }
 }
 @keyframes reveal {
-  from { opacity: 0; transform: translateY(48px) scale(0.98); }
+  from { opacity: 0; transform: translateY(32px); }
   to { opacity: 1; transform: none; }
 }
 
-/* Slanted orange band (the ticker) */
-.band-skew { transform: skewY(-2deg); }
-.band-skew > * { transform: skewY(2deg); }
-
-@media (prefers-reduced-motion: reduce) {
-  .streaks span, .marquee-track { animation: none; }
-  .glow:hover { transform: none; }
-}
-
 /* ═══ Scroll experience ══════════════════════════════════════════════
-   Lenis smooth scrolling, numbered section bars that pin under the header,
-   and (wide screens) a section index with a progress ruler on the right. */
+   Lenis smooth scrolling. */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-stopped { overflow: clip; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
 
-/* "01 / EXPLORE": pins under the header while its section is on screen,
-   then the next section's bar pushes it away. Desktop only: on phones and
-   tablets the two-row header already takes enough room. */
-.section-bar {
-  display: none;
-  position: sticky;
-  top: var(--header-h);
-  z-index: 20;
-  border-block: 1px solid rgb(17 17 17 / 0.07);
-  background: rgb(255 255 255 / 0.72);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-.section-bar.is-dark {
-  border-color: rgb(255 255 255 / 0.1);
-  background: rgb(17 17 17 / 0.6);
-  color: white;
-}
-@media (min-width: 1024px) { .section-bar { display: block; } }
-.section-bar-inner {
-  margin: 0 auto;
-  display: flex;
-  max-width: 72rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.7rem 1.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-.section-bar-n { color: var(--color-accent); }
-.section-bar-sep { margin: 0 0.6rem; opacity: 0.35; }
-.section-bar-side { opacity: 0.45; }
-
-/* Right-hand section index and progress ruler (wide screens). White with
-   "difference" blending reads dark on light sections and light on dark ones. */
-.scroll-index, .scroll-ruler { display: none; }
-/* The index needs a clear margin beside the content: 1536px and wider. */
-@media (min-width: 1536px) {
-  .scroll-index { display: block; }
-}
-@media (min-width: 1440px) {
-  .scroll-index {
-    position: fixed;
-    right: 2.6rem;
-    bottom: 2.25rem;
-    z-index: 35;
-    /* the free margin beside the 72rem content column, minus the ruler */
-    max-width: max(7rem, calc((100vw - 72rem) / 2 - 3.5rem));
-    color: white;
-    mix-blend-mode: difference;
-  }
-  .scroll-index ol { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
-  .scroll-index a {
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 0.35rem;
-    text-align: right;
-    font-family: var(--font-display);
-    font-weight: 800;
-    line-height: 1.05;
-    text-transform: uppercase;
-    overflow-wrap: normal;
-    word-break: normal;
-    transition: opacity 0.35s ease, font-size 0.35s ease, margin 0.35s ease;
-  }
-  html:lang(en) .scroll-index a { font-style: italic; }
-  .scroll-index a.is-past { font-size: 0.82rem; opacity: 0.38; }
-  .scroll-index a.is-next { font-size: 0.82rem; opacity: 0.62; }
-  .scroll-index a.is-active { font-size: 1.2rem; opacity: 1; margin-block: 0.3rem; }
-  .scroll-index a:hover { opacity: 1; }
-  .scroll-index-n { flex: none; white-space: nowrap; font-size: 0.62rem; letter-spacing: 0.08em; opacity: 0.7; }
-
-  .scroll-ruler {
-    display: block;
-    position: fixed;
-    top: calc(var(--header-h) + 1.25rem);
-    bottom: 1.25rem;
-    right: 0.6rem;
-    z-index: 35;
-    width: 1.4rem;
-    color: white;
-    mix-blend-mode: difference;
-    pointer-events: none;
-  }
-  .scroll-ruler-ticks {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 0.55rem;
-    opacity: 0.4;
-    background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 2.4rem);
-  }
-  .scroll-ruler-mark {
-    position: absolute;
-    right: 0;
-    width: 1.4rem;
-    height: 2px;
-    background: currentColor;
-    transition: top 0.12s linear;
-  }
-  .scroll-ruler-pct {
-    position: absolute;
-    right: 0;
-    top: 0.3rem;
-    font-family: var(--font-barlow), var(--font-inter), sans-serif;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scroll-index a, .scroll-ruler-mark { transition: none; }
-}
-
 /* ═══ Navigation bar ══════════════════════════════════════════════════
    One calm row. Desktop (1024px+): plain text links of equal weight, the
    current section underlined in orange, a hairline under the bar. Phones
    and tablets: logo, Register and a Menu button that opens a full panel. */
+.site-header .site-header-cta { border-radius: 0.5rem; background: var(--color-brand); }
 .site-header-bar::after {
   height: 1px;
   background: rgb(17 17 17 / 0.08);
@@ -1428,7 +1246,7 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--color-ink);
 }
 .site-menu-link:hover { background: var(--color-sand); }
-.site-menu-link[aria-current="page"] { background: rgb(232 93 4 / 0.08); color: var(--color-accent); }
+.site-menu-link[aria-current="page"] { background: rgb(6 7 248 / 0.08); color: var(--color-accent); }
 .site-menu-icon {
   display: grid;
   width: 2.4rem;
@@ -1619,10 +1437,6 @@ html:lang(ta) body :not(input) { letter-spacing: 0; }
    only a word longer than its whole line may break. */
 html:lang(ta) body { overflow-wrap: break-word; word-break: normal; }
 html:lang(ta) body .display { line-height: 1.3; overflow-wrap: break-word; }
-/* The gradient only paints inside the box, so give the descenders room. */
-html:lang(ta) .display.text-fire,
-html:lang(ta) .display .text-fire { padding-bottom: 0.2em; margin-bottom: -0.2em; }
-html:lang(ta) .scroll-index a { line-height: 1.3; }
 html:lang(ta) .site-brand-text > span { line-height: 1.35; }
 html:lang(ta) .site-brand-text > span + span { margin-top: 0; }
 @media (min-width: 1024px) {
@@ -1639,3 +1453,152 @@ html:lang(ta) .site-brand-text > span + span { margin-top: 0; }
   html:lang(ta) main .card h3 { font-size: 0.9rem; }
   html:lang(ta) main dt { font-size: 0.8rem; }
 }
+
+/* ═══ Motion and layout, 2027 ═════════════════════════════════════════
+   Sprint starts: lanes shoot into place one after another, headline words rise
+   out of the blocks, a stopwatch runs to the next meet, and the season runs along
+   a lane. All of it stops for people who ask for reduced motion. */
+.page-enter { animation: page-enter 0.35s ease-out; }
+@keyframes page-enter { from { opacity: 0; } }
+
+.word { display: inline-block; }
+/* each word rises from behind its own baseline */
+.word-box { display: inline-block; overflow: clip; overflow-clip-margin: 0.14em; }
+@media (prefers-reduced-motion: no-preference) {
+  .word { animation: word-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .hero-copy > :not(h1) { animation: rise 0.7s 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .hero-copy > :first-child { animation-delay: 0s; }
+  @supports (animation-timeline: scroll()) {
+    /* the photo drifts slower than the page */
+    .hero-lanes img { animation: hero-drift linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+    /* how far down the page you are, along the bottom of the header */
+    .site-header-bar::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 1;
+      height: 3px;
+      background: var(--color-accent);
+      transform-origin: 0 50%;
+      animation: tick-fill linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes word-in { from { transform: translateY(125%) rotate(4deg); } }
+@keyframes hero-drift { to { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+
+@media (hover: hover) and (pointer: fine) {
+  .btn .lucide-arrow-right { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .btn:hover .lucide-arrow-right { transform: translateX(0.25rem); }
+  .more::before { transition: width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .more:hover::before { width: 100%; }
+}
+
+/* The season ahead: stops along one lane line */
+.season-rail {
+  --edge: max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
+  display: flex;
+  overflow-x: auto;
+  margin-top: 2rem;
+  padding: 0.25rem var(--edge) 2rem;
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x proximity;
+}
+.season-stop { width: min(76vw, 18.5rem); flex: none; scroll-snap-align: start; }
+.season-stop > a { margin-right: 1.25rem; }
+.season-mark { position: relative; display: block; height: 3px; background: rgb(11 12 34 / 0.18); }
+.season-stop:last-child .season-mark { margin-right: 1.25rem; }
+.season-mark::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: white;
+  box-shadow: inset 0 0 0 4px var(--color-ink);
+  transform: translateY(-50%);
+}
+.season-mark.is-next::before { background: var(--color-brand); box-shadow: 0 0 0 6px rgb(6 7 248 / 0.18); }
+
+.mark-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 0; }
+@media (hover: hover) and (pointer: fine) {
+  .mark-row > :first-child, .meet-row > :nth-child(2) { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .mark-row:hover > :first-child, .meet-row:hover > :nth-child(2) { transform: translateX(0.5rem); }
+}
+
+/* Registration cards */
+.tile { position: relative; overflow: hidden; border-radius: var(--radius-card); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tile-arrow { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover { transform: translateY(-4px); }
+  .tile:hover .tile-arrow { transform: translateX(0.3rem); }
+}
+
+/* ═══ Lanes ═══════════════════════════════════════════════════════════ */
+.lanes { position: absolute; overflow: hidden; pointer-events: none; }
+.lane { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .lane { animation: lane-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+}
+/* along the slant of the lane, from the bottom left */
+@keyframes lane-in { from { transform: translate(-24%, 105%); } }
+
+.race-clock { display: grid; grid-template-columns: repeat(4, minmax(3.4rem, auto)); gap: 0.5rem; }
+@media (min-width: 640px) { .race-clock { gap: 1.5rem; } }
+
+/* Shortcuts: a blue sheet slides in at the lane's slant under the pointer */
+.dash-link { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 5.5rem; padding: 1rem 1.25rem; background: white; color: var(--color-ink); }
+.dash-link::before { content: ""; position: absolute; inset: 0 -30%; z-index: -1; background: var(--color-brand); transform: translateX(-130%) skewX(-14deg); transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.dash-link svg { color: var(--color-brand); transition: color 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.dash-link:focus-visible { outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) {
+  .dash-link { transition: color 0.2s ease; }
+  .dash-link:hover { color: white; }
+  .dash-link:hover::before { transform: skewX(-14deg); }
+  .dash-link:hover svg { color: var(--color-gold); transform: translateX(0.25rem); }
+}
+@media (prefers-reduced-motion: reduce) { .dash-link::before, .dash-link svg { transition: none; } }
+
+/* Lane stripes in the corner of the registration cards */
+.striped::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -1.5rem;
+  width: 11rem;
+  height: 7rem;
+  background: repeating-linear-gradient(90deg, currentColor 0 1.1rem, transparent 1.1rem 1.9rem);
+  opacity: 0.16;
+  transform: skewX(-14deg);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) { .striped:hover::after { transform: skewX(-14deg) translateX(-1.9rem); } }
+
+/* Calendar */
+.meet-row { display: flex; align-items: center; gap: 1rem; padding: 1.25rem 0; }
+.month-bar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 20;
+  margin: 1.5rem -1rem 0;
+  border-bottom: 1px solid var(--color-line);
+  background: white;
+  padding-inline: 0.5rem;
+}
+.month-link { display: grid; min-height: 3rem; flex: none; place-items: center; padding: 0 0.9rem; font-weight: 700; color: var(--color-muted); box-shadow: inset 0 0 0 transparent; transition: color 0.2s ease, box-shadow 0.2s ease; }
+.month-link:hover { color: var(--color-ink); }
+.month-link[aria-current="true"] { color: var(--color-ink); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.month { padding-top: 2.5rem; scroll-margin-top: calc(var(--header-h) + 3rem); }
+.month-title { margin-bottom: 1rem; }
+@media (min-width: 1024px) {
+  .month { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; padding-top: 3.5rem; }
+  .month-title { position: sticky; top: calc(var(--header-h) + 5rem); align-self: start; }
+}
+
+/* Tables scroll sideways rather than breaking a year or a name in two. */
+.overflow-x-auto table { overflow-wrap: break-word; word-break: normal; }

@@ -30,6 +30,10 @@ export const ta: Dict = {
   navCommunity: "சமூகம்",
   navOrganisation: "அமைப்பு",
 
+  railPrev: "முந்தையது",
+  railNext: "அடுத்தது",
+  filterAll: "அனைத்தும்",
+
   register: "பதிவுசெய்யுங்கள்",
   registerAthlete: "வீரராகப் பதிவுசெய்யுங்கள்",
   registerCoach: "பயிற்றுநராகப் பதிவுசெய்யுங்கள்",

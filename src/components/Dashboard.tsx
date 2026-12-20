@@ -781,7 +781,7 @@ function Leaderboard({ lang, t, c }: { lang: Lang; t: Dict; c: CoachView }) {
       const sy = y.e?.place && y.e.field ? y.e.place / y.e.field : 2;
       return sx - sy || x.a.full_name.localeCompare(y.a.full_name);
     });
-  const podium = ["bg-gold text-night", "bg-black/15 text-night", "bg-accent text-white"];
+  const podium = ["bg-gold text-night", "bg-black/15 text-night", "bg-[#a0541f] text-white"];
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">

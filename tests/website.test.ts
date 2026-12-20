@@ -51,7 +51,8 @@ describe("translations", () => {
       expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
       for (const [k, v] of Object.entries(dict)) {
         expect(v.trim(), k).not.toBe("");
-        if (/[a-z]{4,}/.test(en[k as keyof typeof en])) {
+        // a company name stays the same in every language
+        if (k !== "footerAscendIt" && /[a-z]{4,}/.test(en[k as keyof typeof en])) {
           expect(v, `${k} looks untranslated`).not.toBe(en[k as keyof typeof en]);
         }
       }

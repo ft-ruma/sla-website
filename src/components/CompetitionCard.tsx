@@ -10,7 +10,7 @@ import { Badge, LiveDot } from "./bits";
 export const CATEGORY_COLOUR: Record<CompetitionCategory, string> = {
   national: "bg-brand",
   provincial: "bg-emerald-600",
-  schools: "bg-accent",
+  schools: "bg-orange-600",
   university: "bg-violet-600",
   forces: "bg-slate-600",
   club: "bg-sky-500",
@@ -38,7 +38,7 @@ export function CompetitionCard({ c, lang, t }: { c: Competition; lang: Lang; t:
       </div>
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
-          <CompetitionStatusBadge c={c} t={t} />
+          {status !== "upcoming" && <CompetitionStatusBadge c={c} t={t} />}
           <span className="cat text-muted">{t[`cat_${c.category}` as keyof Dict]}</span>
         </div>
         <h3 className="text-lg font-bold tracking-tight text-pretty decoration-accent decoration-2 underline-offset-4 group-hover:underline">{c.name[lang]}</h3>

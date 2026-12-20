@@ -11,11 +11,16 @@ export function SiteHeader({ lang, t, notice }: { lang: Lang; t: Dict; notice?: 
   const mega = megaNav(lang, t);
   return (
     <header className="site-header no-print sticky top-0 z-40">
-      {notice && (
-        <p className="sample-notice truncate bg-[#fff4d6] px-3 py-1.5 text-center text-xs leading-snug text-ink sm:text-sm">
-          {notice}
-        </p>
-      )}
+      <div className={`bg-night text-white ${notice ? "sample-notice" : "max-lg:hidden"}`}>
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-1.5 text-xs sm:px-6 lg:text-[0.8rem]">
+          <p className="min-w-0 flex-1 truncate leading-snug text-white/85">{notice ?? t.siteTagline}</p>
+          <nav aria-label={t.quickLinks} className="hidden shrink-0 items-center gap-5 font-semibold lg:flex">
+            <Link href={`/${lang}/clubs`} className="hover:text-gold">{t.navClubs}</Link>
+            <Link href={`/${lang}/athletes`} className="hover:text-gold">{t.verifyId}</Link>
+          </nav>
+          <div className="hidden shrink-0 lg:block"><LanguageLinks lang={lang} label={t.language} tone="dark" /></div>
+        </div>
+      </div>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-white">
         {t.skipToContent}
       </a>
@@ -32,9 +37,6 @@ export function SiteHeader({ lang, t, notice }: { lang: Lang; t: Dict; notice?: 
           <MegaNav news={mega.news} groups={mega.groups} label={t.menu} />
 
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            <div className="hidden lg:block">
-              <LanguageLinks lang={lang} label={t.language} />
-            </div>
             <div className="hidden lg:block">
               <Link href={`/${lang}/sign-in`} className="tap site-header-ghost gap-1.5" aria-label={t.signIn} title={t.signIn}>
                 <LogIn className="size-4" aria-hidden />

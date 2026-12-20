@@ -30,6 +30,10 @@ export const si: Dict = {
   navCommunity: "ප්‍රජාව",
   navOrganisation: "සංවිධානය",
 
+  railPrev: "පෙර",
+  railNext: "ඊළඟ",
+  filterAll: "සියල්ල",
+
   register: "ලියාපදිංචි වන්න",
   registerAthlete: "ක්‍රීඩකයෙකු ලෙස ලියාපදිංචි වන්න",
   registerCoach: "පුහුණුකරුවෙකු ලෙස ලියාපදිංචි වන්න",

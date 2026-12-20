@@ -29,6 +29,10 @@ export const en = {
   navCommunity: "Community",
   navOrganisation: "Organisation",
 
+  railPrev: "Previous",
+  railNext: "Next",
+  filterAll: "All",
+
   // calls to action
   register: "Register",
   registerAthlete: "Register as an athlete",

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Inter, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
+import { Archivo, Inter, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SmoothScroll } from "@/components/ScrollFx";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -11,8 +11,8 @@ import "../globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const notoSinhala = Noto_Sans_Sinhala({ variable: "--font-sinhala", subsets: ["sinhala"] });
 const notoTamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"] });
-// Condensed sports display face for headlines and big numbers (Latin only; Sinhala and Tamil fall back to Noto).
-const display = Barlow_Condensed({ variable: "--font-barlow", subsets: ["latin"], weight: ["600", "700", "800", "900"], style: ["normal", "italic"] });
+// Headlines and big numbers, wide and heavy (Latin only; Sinhala and Tamil use Noto).
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 
 export const generateStaticParams = langParams;
 
@@ -23,12 +23,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  themeColor: "#07081c",
 };
 
 export default async function LangLayout({ children, params }: LangParams & { children: React.ReactNode }) {
   const { lang, t } = await pageLang(params);
-  const fonts = [inter, notoSinhala, notoTamil, display].map((f) => f.variable).join(" ");
+  const fonts = [inter, notoSinhala, notoTamil, archivo].map((f) => f.variable).join(" ");
   return (
     <html lang={lang}>
       <body className={`${fonts} flex min-h-dvh flex-col font-sans antialiased`}>

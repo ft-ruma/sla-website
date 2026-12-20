@@ -42,7 +42,7 @@ const REGISTER_EVENTS_TA: Record<string, string> = {
 const eventName = (lang: Lang, code: string, fallback: string) =>
   EVENTS.find((e) => e.code === code)?.name[lang] ?? (lang === "ta" ? REGISTER_EVENTS_TA[code] : undefined) ?? fallback;
 
-const MEDAL = ["bg-gold text-night", "bg-black/15 text-night", "bg-accent text-white"];
+const MEDAL = ["bg-gold text-night", "bg-black/15 text-night", "bg-[#a0541f] text-white"];
 
 function Place({ n }: { n: number }) {
   return (

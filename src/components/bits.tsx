@@ -9,7 +9,7 @@ export function ArrowLink({ href, children, className = "", tone = "light" }: {
 }) {
   return (
     <Link href={href}
-      className={`more ${tone === "dark" ? "text-white" : "text-ink"} ${className}`}>
+      className={`more ${tone === "dark" ? "more-dark text-white" : "text-ink"} ${className}`}>
       {children}
     </Link>
   );
@@ -21,7 +21,7 @@ const BADGE_TONES = {
   green: "bg-emerald-700 text-white",
   red: "bg-clay text-white",
   grey: "bg-black/10 text-black/70",
-  outline: "text-black/70 ring-1 ring-inset ring-black/15",
+  outline: "ring-1 ring-inset ring-current",
 } as const;
 
 export function Badge({ tone = "blue", children }: { tone?: keyof typeof BADGE_TONES; children: React.ReactNode }) {

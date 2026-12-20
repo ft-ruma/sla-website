@@ -26,11 +26,11 @@ export async function InfoPageView({ lang, page: key, lead }: {
       <PageHero title={page.title[lang]} intro={page.intro[lang]} />
       <Container className="py-12">
         {lead}
-        <div className="flex max-w-3xl flex-col gap-10">
-          {page.legalDraft && <Notice>{t.legalDraft}</Notice>}
+        <div className="flex flex-col">
+          {page.legalDraft && <div className="mb-8"><Notice>{t.legalDraft}</Notice></div>}
           {key === "downloads" && (
             downloads.length ? (
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="mb-10 grid gap-3 sm:grid-cols-2">
                 {downloads.map((d) => (
                   <li key={d.id}>
                     <a href={fileUrl(d.file)} target="_blank" rel="noreferrer" className="card card-hover flex items-center gap-4 p-4">
@@ -45,12 +45,12 @@ export async function InfoPageView({ lang, page: key, lead }: {
                   </li>
                 ))}
               </ul>
-            ) : <Notice>{t.downloadsEmpty}</Notice>
+            ) : <div className="mb-8"><Notice>{t.downloadsEmpty}</Notice></div>
           )}
           {page.sections.map((s) => (
-            <section key={s.heading.en}>
-              <h2 className="mb-3 text-2xl font-bold text-ink sm:text-3xl">{s.heading[lang]}</h2>
-              <p className="text-lg leading-relaxed whitespace-pre-line text-ink/85">{s.body[lang]}</p>
+            <section key={s.heading.en} className="reveal grid gap-3 border-t border-line py-8 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:py-10">
+              <h2 className="text-2xl font-bold text-ink sm:text-3xl">{s.heading[lang]}</h2>
+              <p className="max-w-3xl text-lg leading-relaxed whitespace-pre-line text-ink/85">{s.body[lang]}</p>
             </section>
           ))}
         </div>

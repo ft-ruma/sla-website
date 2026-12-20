@@ -31,12 +31,12 @@ export function VerifyIdForm({ lang, label, button, invalid, defaultValue = "" }
   return (
     <form onSubmit={submit} noValidate className="flex w-full max-w-xl flex-col gap-2">
       <label htmlFor="slaa-id" className="sr-only">{label}</label>
-      <div className="flex rounded-full bg-white p-1.5 shadow-[0_10px_30px_-15px_rgb(0_0_0/0.4)] ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-accent">
+      <div className="flex rounded-xl bg-white p-1.5 ring-1 ring-ink/25 focus-within:ring-2 focus-within:ring-accent">
         <input id="slaa-id" value={value} onChange={(e) => { setValue(e.target.value); setError(false); }}
           placeholder="SL26-000452-8" autoComplete="off" autoCapitalize="characters" spellCheck={false}
           aria-invalid={error} aria-describedby={error ? "slaa-id-error" : undefined}
-          className="h-11 min-w-0 flex-1 rounded-full border-0 bg-transparent px-4 font-mono tracking-wider text-ink uppercase outline-none" />
-        <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-full bg-night px-5 text-sm font-bold text-white transition hover:bg-accent">
+          className="h-11 min-w-0 flex-1 rounded-lg border-0 bg-transparent px-4 font-mono tracking-wider text-ink uppercase outline-none" />
+        <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-bold text-white transition hover:bg-night">
           <Search className="size-4" aria-hidden /> {button}
         </button>
       </div>
