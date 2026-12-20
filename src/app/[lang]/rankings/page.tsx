@@ -7,14 +7,15 @@ import { ResultTable } from "@/components/ResultTable";
 import { getRankings } from "@/lib/cms";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
+import { EVENT_SPECS, rankedBySpec, specLabel } from "@/lib/event-specs";
 import { EVENTS, getEvent } from "@/lib/events";
 import { fill, formatDate, getDict, isLang, type Lang } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page";
-import { athleteRanking, coachRanking, rankingEvents, type RankingEvent } from "@/lib/rankings";
+import { athleteRanking, athleteRankingBySpec, coachRanking, rankingEvents, rankingSpecs, type RankingEvent } from "@/lib/rankings";
 
 type Props = {
   params: Promise<{ lang: string }>;
-  searchParams: Promise<{ event?: string; gender?: string; view?: string }>;
+  searchParams: Promise<{ event?: string; gender?: string; view?: string; spec?: string }>;
 };
 
 export const revalidate = 300;
@@ -108,7 +109,7 @@ export default async function RankingsPage({ params, searchParams }: Props) {
         </Card>
 
         {view === "athletes"
-          ? <AthleteTable lang={lang} t={t} event={event} label={label} gender={gender} href={href} />
+          ? <AthleteTable lang={lang} t={t} event={event} label={label} gender={gender} spec={q.spec} href={href} />
           : <CoachTable lang={lang} t={t} event={event} label={label} />}
 
         {view === "athletes" && known.has(event.code) && (() => {
@@ -133,10 +134,21 @@ export default async function RankingsPage({ params, searchParams }: Props) {
   );
 }
 
-async function AthleteTable({ lang, t, event, label, gender, href }: {
-  lang: Lang; t: Dict; event: RankingEvent; label: string; gender: "M" | "F"; href: (p: Record<string, string>) => string;
+async function AthleteTable({ lang, t, event, label, gender, spec, href }: {
+  lang: Lang; t: Dict; event: RankingEvent; label: string; gender: "M" | "F"; spec?: string; href: (p: Record<string, string>) => string;
 }) {
-  const rows = (await athleteRanking(event.code, gender)) ?? [];
+  // throws and hurdles: one list per weight or height, in the order of the registration form
+  const kind = rankedBySpec(event.code) ? EVENT_SPECS[event.code].kind : null;
+  const order = [...(EVENT_SPECS[event.code]?.options ?? []), "none"];
+  const lists = (kind ? (await rankingSpecs(event.code)) ?? [] : [])
+    .filter((l) => l.gender === gender)
+    .sort((a, b) => order.indexOf(a.spec) - order.indexOf(b.spec));
+  const list = lists.find((l) => l.spec === spec)
+    ?? lists.filter((l) => l.spec !== "none").sort((a, b) => b.ranked - a.ranked)[0] ?? lists[0];
+  const rows = (list
+    ? await athleteRankingBySpec(event.code, gender, list.spec)
+    : await athleteRanking(event.code, gender)) ?? [];
+  const specName = kind === "weight" ? t.dashSpecWeight : t.dashSpecHeight;
   return (
     <Card className="p-5 sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -150,6 +162,21 @@ async function AthleteTable({ lang, t, event, label, gender, href }: {
           ))}
         </nav>
       </div>
+      {list && (
+        <nav aria-label={specName} className="mb-5 flex flex-col gap-2">
+          <p className="text-xs font-bold tracking-[0.1em] text-muted uppercase">{specName}</p>
+          <div className="flex flex-wrap gap-2">
+            {lists.map((l) => (
+              <Link key={l.spec} href={href({ spec: l.spec })} scroll={false} aria-current={l === list ? "page" : undefined}
+                className="inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-sm font-bold ring-1 ring-line transition hover:ring-ink aria-[current=page]:bg-brand aria-[current=page]:text-white aria-[current=page]:ring-brand">
+                {l.spec === "none" ? t.rankSpecNone : specLabel(l.spec)}
+                <span className="ml-1.5 text-xs font-semibold opacity-70 tabular">{l.ranked}</span>
+              </Link>
+            ))}
+          </div>
+          <p className="text-sm text-muted">{list.spec === "none" ? t.rankSpecNoneNote : t.rankSpecNote}</p>
+        </nav>
+      )}
       {rows.length ? (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -165,7 +192,7 @@ async function AthleteTable({ lang, t, event, label, gender, href }: {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.slaa_id} className="border-b border-line/70 last:border-0">
-                  <td className="py-2.5 pr-2"><Place n={r.place} /></td>
+                  <td className="py-2.5 pr-2">{r.place ? <Place n={r.place} /> : <span className="pl-2 text-muted">—</span>}</td>
                   <td className="py-2.5 pr-3">
                     <Link href={`/${lang}/athlete/${r.slaa_id}`} className="font-bold hover:underline">{r.name}</Link>
                     <span className="block text-xs text-muted">{districtName(lang, r.district)}</span>
@@ -217,6 +244,7 @@ async function CoachTable({ lang, t, event, label }: { lang: Lang; t: Dict; even
                     <span className="font-semibold">{r.best_name}</span>
                     <span className="block text-xs text-muted">
                       <span className="font-mono font-bold text-ink">{r.best_mark}</span>
+                      {r.best_spec && ` (${specLabel(r.best_spec)})`}
                       {" · "}{fill(t.rankNatPlace, { place: String(r.best_place), field: String(r.best_field) })}
                       {" · "}{r.best_gender === "M" ? t.men : t.women}
                     </span>

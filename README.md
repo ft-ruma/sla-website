@@ -97,10 +97,10 @@ All of this goes through the functions in `db/member_dashboard.sql`, which check
 
 `/{lang}/rankings` has two tabs, for every event on the registration form (read from the register's `event` table, so new form events appear automatically):
 
-- **Athletes:** verified members ranked by personal best, separately for men and women; a tick marks PBs confirmed by the athlete's coach. Members who hide their profile or results are left out, and under-18s are shown with a shortened name and no club. If an official season list for that event exists in `/admin`, it is shown underneath.
-- **Coaches:** for each event, coaches ranked by the athletes they coach now (current, accepted links). Each athlete's standing within their gender is `(field - place + 1) / (field + 1)`, so winning a large field counts for more than being the only entrant; a coach's score out of 100 is 60% their best athlete's standing plus 40% the average of all their athletes in that event. Past athletes do not count.
+- **Athletes:** verified members ranked by personal best, separately for men and women, and in throws, hurdles and steeplechase separately for each implement weight or hurdle height (`?spec=1.5kg`); marks without a weight or height are listed under "Not given" without a place. Triple jump stays one list, because the jump is measured from the board. The events are listed in `web_auth.rank_group` in `db/member_dashboard.sql`. A tick marks PBs confirmed by the athlete's coach or SLA. Members who hide their profile or results are left out, and under-18s are shown with a shortened name and no club. If an official season list for that event exists in `/admin`, it is shown underneath.
+- **Coaches:** for each event, coaches ranked by the athletes they coach now (current, accepted links). Each athlete's standing within their gender (and weight or height) is `(field - place + 1) / (field + 1)`, so winning a large field counts for more than being the only entrant; a coach's score out of 100 is 60% their best athlete's standing plus 40% the average of all their athletes in that event. Past athletes do not count.
 
-Apply `db/rankings.sql` as the database owner (after `db/member_dashboard.sql`). Without a register connection the page shows only the season lists from `/admin`.
+Apply `db/rankings.sql` as the database owner, each time after `db/member_dashboard.sql`. While the database still has the earlier functions, the page shows one list per event as before. Without a register connection the page shows only the season lists from `/admin`.
 
 ## Website admin (/admin)
 

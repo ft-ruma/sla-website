@@ -303,7 +303,7 @@ type MockCoachView = {
   past_count: number;
 };
 export type MockDashboard = {
-  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; privacy: MockPrivacy;
+  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; privacy: MockPrivacy;
   events: MockEvent[]; marks: MockMark[]; coaches: MockCoachLink[]; coach: MockCoachView | null;
 };
 
@@ -317,6 +317,9 @@ const dashboards: Map<string, MockDashboard> = ((globalThis as unknown as { memb
     events: [
       { code: "100m", priority: 1, pb: "10.72", pb_year: 2025, competition: "National Trials", verified: true, place: 3, field: 18, dist: [10.55, 10.64, 10.72, 10.81, 10.88, 10.93, 11.02, 11.05, 11.1, 11.18, 11.24, 11.3, 11.41, 11.47, 11.56, 11.62, 11.8, 12.04] },
       { code: "200m", priority: 2, pb: "21.90", pb_year: 2024, competition: "Provincial Meet", verified: false, place: 7, field: 11, dist: [21.2, 21.45, 21.52, 21.6, 21.71, 21.84, 21.9, 22.15, 22.3, 22.62, 23.1] },
+      // ranked against the same weight only; the javelin has no weight yet, so no place
+      { code: "DT", priority: 3, pb: "31.00", pb_year: 2025, competition: "Provincial Meet", verified: false, place: 2, field: 4, dist: [26.4, 28.75, 31, 33.2], spec: "1.5kg" },
+      { code: "JT", priority: 4, pb: "42.10", pb_year: 2024, competition: null, verified: false, place: null, field: null, spec: null },
     ],
     marks: [
       { id: 1, event: "100m", mark: "10.68", year: 2026, competition: "Club Meet", status: "pending", note: null, at: "2026-10-12" },
@@ -389,7 +392,7 @@ function ownedBoard(tokenHash: string, slaaId: string) {
 
 export function dashboard(tokenHash: string, slaaId: string): MockDashboard | null {
   const d = ownedBoard(tokenHash, slaaId);
-  return d && { ...d, mark_options: true };
+  return d && { ...d, mark_options: true, spec_ranks: true };
 }
 
 export function setPrivacy(tokenHash: string, slaaId: string, privacy: MockPrivacy) {

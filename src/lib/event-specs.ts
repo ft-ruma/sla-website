@@ -20,6 +20,9 @@ export const EVENT_SPECS: Record<string, { kind: SpecKind; options: string[] }> 
   TJ: { kind: "board", options: ["5m", "7m", "9m", "11m", "13m", "15m"] },
 };
 
+/** Ranked in a separate list per weight or height: web_auth.rank_group in db/member_dashboard.sql. */
+export const rankedBySpec = (event: string) => EVENT_SPECS[event] !== undefined && EVENT_SPECS[event].kind !== "board";
+
 /** "7.26kg" → "7.26 kg". */
 export const specLabel = (spec: string) => spec.replace(/(kg|g|cm|m)$/, " $1");
 

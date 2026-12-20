@@ -9,13 +9,18 @@ import { sql } from "./db";
 export type RankingEvent = { code: string; name: string; category: string; ranked: number };
 
 export type AthleteRank = {
-  place: number; field: number; slaa_id: string; name: string; is_minor: boolean; district: string;
+  /** null when the weight or height is not known: listed, not placed. */
+  place: number | null; field: number | null; slaa_id: string; name: string; is_minor: boolean; district: string;
   club: string | null; mark: string; pb_year: number | null; verified: boolean;
 };
+
+/** One of an event's separate lists; spec is 'none' when the weight or height was not given. */
+export type RankingSpec = { gender: "M" | "F"; spec: string; ranked: number };
 
 export type CoachRank = {
   place: number; slaa_id: string; name: string; district: string; athletes: number; score: number;
   avg_standing: number; best_name: string; best_mark: string; best_gender: "M" | "F"; best_place: number; best_field: number;
+  best_spec?: string | null;
 };
 
 // Errors are thrown inside the cache (which never stores them) and turned into
@@ -34,6 +39,19 @@ const cached = <A extends unknown[], T>(key: string, run: (...a: A) => Promise<T
 };
 
 export const rankingEvents = cached("rank-events", () => sql!<RankingEvent[]>`SELECT * FROM web.ranking_events()`);
+
+/** Empty for an event with a single list, and while the database is older than per-weight rankings. */
+export const rankingSpecs = cached("rank-specs", async (event: string) => {
+  try {
+    return [...await sql!<RankingSpec[]>`SELECT * FROM web.ranking_specs(${event})`];
+  } catch (e) {
+    if ((e as { code?: string }).code === "42883") return []; // undefined_function
+    throw e;
+  }
+});
+
+export const athleteRankingBySpec = cached("rank-athletes-spec", (event: string, gender: "M" | "F", spec: string) =>
+  sql!<AthleteRank[]>`SELECT * FROM web.athlete_ranking_by_spec(${event}, ${gender}, ${spec}, 100)`);
 
 export const athleteRanking = cached("rank-athletes", (event: string, gender: "M" | "F") =>
   sql!<AthleteRank[]>`SELECT * FROM web.athlete_ranking(${event}, ${gender}, 100)`);

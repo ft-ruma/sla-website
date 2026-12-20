@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ABOUT_STATEMENTS, COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS } from "@/content";
 import { en } from "@/lib/dict/en";
 import { si } from "@/lib/dict/si";
 import { ta } from "@/lib/dict/ta";
+import { EVENT_SPECS, rankedBySpec } from "@/lib/event-specs";
 import { formatMark, getEvent } from "@/lib/events";
 import { formatDateRange } from "@/lib/i18n";
 import { LANGS } from "@/lib/langs";
@@ -10,6 +12,16 @@ import { maskEmail } from "@/lib/mask";
 import { parseMarkInput, parseRows, rowsToText } from "@/lib/mark-input";
 import { bestPerYear, fieldGap, improvement, markValue, standing, topPercent } from "@/lib/marks";
 import { isValidSlaaId, normalizeSlaaId } from "@/lib/slaa-id";
+
+describe("rankings per weight and height", () => {
+  it("the database separates the same events as the website", () => {
+    const sql = readFileSync("db/member_dashboard.sql", "utf8");
+    const list = /p_event IN \(([^)]*)\)/.exec(sql)![1].split(",").map((c) => c.trim().replaceAll("'", ""));
+    expect(list.sort()).toEqual(Object.keys(EVENT_SPECS).filter(rankedBySpec).sort());
+    expect(rankedBySpec("TJ")).toBe(false);
+    expect(rankedBySpec("100m")).toBe(false);
+  });
+});
 
 describe("SLA ID", () => {
   it("matches the plan's test vectors", () => {

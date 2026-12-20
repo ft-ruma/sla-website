@@ -6,7 +6,7 @@ import { Badge, Notice } from "@/components/bits";
 import * as act from "@/lib/dashboard-actions";
 import type { Dict } from "@/lib/dict/en";
 import { districtName } from "@/lib/districts";
-import { sameSpec, specLabel } from "@/lib/event-specs";
+import { rankedBySpec, sameSpec, specLabel } from "@/lib/event-specs";
 import { EVENTS } from "@/lib/events";
 import { fill, formatDate, type Lang } from "@/lib/i18n";
 import { bestPerYear } from "@/lib/marks";
@@ -431,6 +431,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
   const change = improvement(e.code, points, t);
   const waiting = marks.find((m) => m.event === e.code && m.status === "pending");
   const ranked = !!(e.place && e.field);
+  const needsSpec = !!e.pb && !ranked && !e.spec && rankedBySpec(e.code);
   const rankText = ranked ? fill(t.dashChartRankTip, { event: name, place: String(e.place), field: String(e.field) }) : "";
 
   return (
@@ -451,7 +452,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
             <p className="mt-1 text-xs text-white/70">{fill(t.dashFieldOf, { field: String(e.field) })}</p>
             <p className="text-xs font-bold text-gold">{fill(t.dashTopPct, { pct: String(topPercent(e.place!, e.field!)) })}</p>
           </div>
-        ) : (
+        ) : !needsSpec && (
           <p className="max-w-28 text-right text-xs text-white/55">{t.dashEmptyRank}</p>
         )}
       </div>
@@ -468,6 +469,9 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
             </span>
           )}
         </div>
+        {needsSpec && (
+          <p className="text-sm text-muted">{t.dashRankNeedsSpec}</p>
+        )}
 
         {(e.pb && e.dist && e.place && e.dist.length >= 3 && markValue(e.pb) !== null) || points.length >= 2 ? (
           <div className="rounded-2xl bg-[#f3f5fb] p-4">
@@ -641,7 +645,7 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
             {d.events.map((e) => <EventCard key={e.code} lang={lang} t={t} e={e} marks={d.marks} slaaId={d.slaa_id} />)}
           </div>
         ) : <Notice>{t.dashNoEvents}</Notice>}
-        <p className="text-xs text-muted">{t.dashRankNote}</p>
+        <p className="text-xs text-muted">{d.spec_ranks ? t.dashRankNoteSpec : t.dashRankNote}</p>
 
         <div id={`send-${d.slaa_id}`} className={`${PANEL} scroll-mt-28 border-l-4 border-brand`}>
           <h3 className="flex items-center gap-2 text-lg font-bold">

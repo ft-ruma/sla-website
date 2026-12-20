@@ -31,34 +31,49 @@ RETURNS text LANGUAGE sql STABLE AS $$
   SELECT coalesce(nullif(trim(name_with_initials), ''), full_name) FROM slaa.member WHERE slaa_id = p_slaa_id;
 $$;
 
--- Live place in an event: among verified athletes of the same gender with a
--- mark (and the athlete themselves), how many are better, plus one.
+-- Which list a mark is ranked in. Throws are ranked per implement weight and
+-- hurdle races per height, because the same distance or time means something
+-- else with another weight or height: the result is then the weight or height,
+-- or NULL when it is not known (such a mark has no place). '' for every other
+-- event: one list. Triple jump too, as the jump is measured from the board.
+CREATE OR REPLACE FUNCTION web_auth.rank_group(p_event text, p_spec text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN p_event IN ('SP', 'DT', 'HT', 'JT', '80mH', '100mH', '110mH', '300mH', '400mH', '3000mSC')
+              THEN nullif(p_spec, '') ELSE '' END;
+$$;
+
+-- Live place in an event among verified athletes of the same gender with the
+-- same weight or height (the athlete always counts).
 CREATE OR REPLACE FUNCTION web_auth.event_rank(p_athlete text, p_event text)
 RETURNS TABLE (place int, field int) LANGUAGE sql STABLE AS $$
   WITH me AS (
-    SELECT m.gender, slaa.mark_value(e.personal_best) AS v
+    SELECT m.gender, slaa.mark_value(e.personal_best) AS v, web_auth.rank_group(p_event, e.spec) AS grp
     FROM slaa.athlete_event e JOIN slaa.member m ON m.slaa_id = e.athlete_id
     WHERE e.athlete_id = p_athlete AND e.event_code = p_event),
   others AS (
     SELECT slaa.mark_value(e.personal_best) AS v
     FROM slaa.athlete_event e JOIN slaa.member m ON m.slaa_id = e.athlete_id, me
     WHERE e.event_code = p_event AND m.gender = me.gender AND e.personal_best IS NOT NULL
+      AND web_auth.rank_group(p_event, e.spec) = me.grp
       AND (m.status = 'verified' OR m.slaa_id = p_athlete))
   SELECT (1 + count(*) FILTER (WHERE CASE WHEN slaa.higher_is_better(p_event) THEN o.v > me.v ELSE o.v < me.v END))::int,
          count(*)::int
-  FROM others o, me WHERE me.v IS NOT NULL;
+  FROM others o, me WHERE me.v IS NOT NULL
+  HAVING count(*) > 0;
 $$;
 
--- The marks of everyone the athlete is ranked against (verified athletes of
--- the same gender, and the athlete), as bare numbers for the dashboard's
--- field chart. No names or IDs; at most 500 marks.
+-- The marks of everyone the athlete is ranked against, as bare numbers for the
+-- dashboard's field chart. No names or IDs; at most 500 marks.
 CREATE OR REPLACE FUNCTION web_auth.event_field(p_athlete text, p_event text)
 RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT coalesce(jsonb_agg(v ORDER BY v), '[]'::jsonb) FROM (
     SELECT slaa.mark_value(e.personal_best) AS v
     FROM slaa.athlete_event e JOIN slaa.member m ON m.slaa_id = e.athlete_id
+    JOIN (SELECT mm.gender, web_auth.rank_group(p_event, me.spec) AS grp
+          FROM slaa.athlete_event me JOIN slaa.member mm ON mm.slaa_id = me.athlete_id
+          WHERE me.athlete_id = p_athlete AND me.event_code = p_event) me
+      ON me.gender = m.gender AND me.grp = web_auth.rank_group(p_event, e.spec)
     WHERE e.event_code = p_event AND e.personal_best IS NOT NULL
-      AND m.gender = (SELECT gender FROM slaa.member WHERE slaa_id = p_athlete)
       AND (m.status = 'verified' OR m.slaa_id = p_athlete)
     ORDER BY 1 LIMIT 500) f WHERE v IS NOT NULL;
 $$;
@@ -165,6 +180,8 @@ BEGIN
     'is_coach', is_coach,
     -- tells the website it may offer the weight or height and "Send to SLA"
     'mark_options', true,
+    -- places are per implement weight or hurdle height
+    'spec_ranks', true,
     'privacy', (SELECT privacy FROM member WHERE slaa_id = p_slaa_id),
     'events', CASE WHEN is_athlete THEN events_of(p_slaa_id) ELSE '[]'::jsonb END,
     'marks', coalesce((SELECT jsonb_agg(jsonb_build_object(

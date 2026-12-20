@@ -83,6 +83,8 @@ export type Dashboard = {
   is_coach: boolean;
   /** The database takes a weight or height with a mark, and marks sent to SLA (migration 022). */
   mark_options?: boolean;
+  /** Places are per implement weight or hurdle height. */
+  spec_ranks?: boolean;
   privacy: Partial<Record<PrivacyKey, boolean>>;
   events: EventRow[];
   marks: MarkRow[];
