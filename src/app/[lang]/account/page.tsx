@@ -1,10 +1,10 @@
-import { ShieldCheck } from "lucide-react";
+import { CircleAlert, ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Notice } from "@/components/bits";
 import { ChangePassword } from "@/components/MemberForms";
 import { AthleteDashboard, CoachDashboard, PrivacyCard } from "@/components/Dashboard";
 import {
-  AthleteOverview, HistoryView, PortalHeading, ProfileView,
+  AthleteOverview, HistoryView, PortalHeading, PortalHero, ProfileView,
 } from "@/components/MemberPortal";
 import { PortalShell } from "@/components/PortalShell";
 import { portalViews, type PortalView } from "@/components/portal-nav";
@@ -53,8 +53,12 @@ export default async function AccountPage({
   const message = s.msg && `dashMsg_${s.msg}` in t ? (s.msg as DashMessage) : null;
 
   const toast = message && s.r === r.slaa_id ? (
-    <p role={GOOD.includes(message) ? "status" : "alert"}
-      className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${GOOD.includes(message) ? "dash-toast-ok" : "dash-toast-err"}`}>
+    <p key="toast" role={GOOD.includes(message) ? "status" : "alert"} className={`dash-toast ${GOOD.includes(message) ? "dash-toast-ok" : "dash-toast-err"}`}>
+      {GOOD.includes(message)
+        ? <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx={12} cy={12} r={10} pathLength={1} className="draw-line" /><path d="m7.5 12.5 3 3 6-6.5" pathLength={1} className="draw-line is-late" />
+          </svg>
+        : <CircleAlert className="size-6 shrink-0" aria-hidden />}
       {t[`dashMsg_${message}` as keyof Dict]}
     </p>
   ) : null;
@@ -62,15 +66,15 @@ export default async function AccountPage({
   const overview = d?.is_athlete
     ? <AthleteOverview lang={lang} t={t} r={r} d={d} />
     : d?.is_coach && d.coach
-      ? <>
-          <PortalHeading title={t.portalNavDashboard} intro={fill(t.portalWelcome, { name: (r.details?.full_name ?? r.display_name).split(/\s+/)[0] })} r={r} t={t} />
-          <CoachDashboard lang={lang} t={t} d={d} />
-        </>
+      ? <div className="stagger flex flex-col gap-6">
+          <PortalHero lang={lang} t={t} r={r} />
+          <CoachDashboard lang={lang} t={t} d={d} heading={false} />
+        </div>
       : <ProfileView lang={lang} t={t} r={r} />;
 
   return (
-    <PortalShell lang={lang} t={t} records={records} r={r} d={d} view={view} panels={{
-      overview: <>{!dashboardAvailable() && <Notice>{t.dashUnavailable}</Notice>}{toast}{overview}</>,
+    <PortalShell lang={lang} t={t} records={records} r={r} d={d} view={view} toast={toast} panels={{
+      overview: <>{!dashboardAvailable() && <Notice>{t.dashUnavailable}</Notice>}{overview}</>,
       profile: <ProfileView lang={lang} t={t} r={r} />,
       performance: d?.is_athlete
         ? <AthleteDashboard lang={lang} t={t} d={d} status={r.status} coachQuery="" hits={null} only="performance" />
@@ -82,22 +86,18 @@ export default async function AccountPage({
         : null,
       squad: d?.is_coach && d.coach ? <CoachDashboard lang={lang} t={t} d={d} /> : null,
       settings: (
-        <div className="flex flex-col gap-6">
+        <div className="stagger flex flex-col gap-6">
           <PortalHeading title={t.portalNavSettings} t={t} />
           {d && <PrivacyCard lang={lang} t={t} d={d} />}
-          <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
-            <div className="portal-card">
-              <h2 className="portal-h2">{t.passwordTitle}</h2>
-              <p className="mt-1 mb-5 text-sm text-muted">{t.passwordChangeText}</p>
-              <ChangePassword lang={lang} t={t} />
-            </div>
-            <div className="portal-card flex flex-col justify-between gap-5">
-              <p className="flex gap-3 text-sm text-muted">
-                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
-                {fill(t.accountSignedInAs, { email: member.email })}. {t.accountPrivate}
-              </p>
-            </div>
+          <div className="portal-card">
+            <h2 className="portal-h2">{t.passwordTitle}</h2>
+            <p className="mt-1 mb-5 text-sm text-muted">{t.passwordChangeText}</p>
+            <div className="max-w-md"><ChangePassword lang={lang} t={t} /></div>
           </div>
+          <p className="flex gap-3 px-1 text-sm text-muted">
+            <ShieldCheck className="size-5 shrink-0 text-brand" aria-hidden />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{fill(t.accountSignedInAs, { email: member.email })}. {t.accountPrivate}</span>
+          </p>
         </div>
       ),
     }} />

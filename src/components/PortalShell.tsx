@@ -6,7 +6,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import {
-  createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode,
 } from "react";
 import type { Dict } from "@/lib/dict/en";
 import type { Lang } from "@/lib/i18n";
@@ -48,10 +48,43 @@ export function PortalLink({
 const initials = (name: string) =>
   name.replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase() || "SLA";
 
+/** Where the sliding marker stands: which place of how many. */
+const slot = (i: number, n: number) => ({ "--at": i, "--of": n }) as React.CSSProperties;
+
 function viewFromUrl(fallback: PortalView, allowed: PortalView[]) {
   if (typeof window === "undefined") return fallback;
   const v = new URLSearchParams(window.location.search).get("view") as PortalView | null;
   return v && allowed.includes(v) ? v : fallback;
+}
+
+const CARDS = ".portal-card, .dash-panel, .event-card, .dash-hero, .dash-next, .dash-action";
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Cards further down wait, unseen, until they are scrolled to, then rise in and
+ * draw their charts (the motion itself is CSS). Only this script hides them, so
+ * without it everything is simply there.
+ */
+function useReveal(body: React.RefObject<HTMLDivElement | null>, page: string) {
+  const last = useRef(page);
+  useLayoutEffect(() => {
+    if (!body.current || calm()) return;
+    const switched = last.current !== page;
+    last.current = page;
+    const cards = [...body.current.querySelectorAll<HTMLElement>(CARDS)]
+      .filter((el) => !el.parentElement?.closest(CARDS) && el.offsetParent !== null)
+      .filter((el) => switched || el.getBoundingClientRect().top > window.innerHeight);
+    const io = new IntersectionObserver((entries) => {
+      entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+        const el = e.target as HTMLElement;
+        el.style.setProperty("--d", `${Math.min(i, 8) * 60}ms`);
+        delete el.dataset.wait;
+        io.unobserve(el);
+      });
+    }, { rootMargin: "0px 0px -40px" });
+    for (const el of cards) { el.dataset.wait = ""; io.observe(el); }
+    return () => { io.disconnect(); for (const el of cards) delete el.dataset.wait; };
+  }, [body, page]);
 }
 
 /**
@@ -60,7 +93,7 @@ function viewFromUrl(fallback: PortalView, allowed: PortalView[]) {
  * is shown (no round-trip). Form posts still reload so fresh data comes back.
  */
 export function PortalShell({
-  lang, t, records, r, d, view: initialView, panels,
+  lang, t, records, r, d, view: initialView, toast, panels,
 }: {
   lang: Lang;
   t: Dict;
@@ -68,6 +101,8 @@ export function PortalShell({
   r: MemberRecord;
   d: Dashboard | undefined;
   view: PortalView;
+  /** What just happened, shown on the page the member lands on. */
+  toast?: ReactNode;
   panels: Partial<Record<PortalView, ReactNode>>;
 }) {
   const views = portalViews(d);
@@ -90,13 +125,18 @@ export function PortalShell({
     const q = new URLSearchParams({ r: r.slaa_id, view: next, ...(opts?.query ?? {}) });
     const url = `/${lang}/account?${q.toString()}${opts?.hash ? (opts.hash.startsWith("#") ? opts.hash : `#${opts.hash}`) : ""}`;
     window.history.pushState(null, "", url);
-    if (opts?.hash) {
-      const id = opts.hash.replace(/^#/, "");
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    } else {
-      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-    }
+    const id = opts?.hash?.replace(/^#/, "");
+    requestAnimationFrame(() => {
+      const el = id ? document.getElementById(id) : null;
+      if (!el) return window.scrollTo({ top: 0, behavior: "instant" });
+      el.scrollIntoView({ behavior: calm() ? "instant" : "smooth", block: "start" });
+      // a blue ring, so the eye finds the form it asked for
+      if (!calm()) el.animate([{ boxShadow: "0 0 0 0 rgb(6 7 248 / 0.5)" }, { boxShadow: "0 0 0 14px rgb(6 7 248 / 0)" }], { duration: 900, delay: 500, iterations: 2, easing: "ease-out" });
+    });
   }, [lang, r.slaa_id, views]);
+
+  const body = useRef<HTMLDivElement>(null);
+  useReveal(body, `${r.slaa_id} ${view}`);
 
   const sheet = useRef<HTMLDialogElement>(null);
   const tabs = primaryViews(views);
@@ -128,7 +168,8 @@ export function PortalShell({
               ))}
             </div>
           )}
-          <nav aria-label={t.accountTitle} className="portal-nav">
+          <nav aria-label={t.accountTitle} className="portal-nav" style={slot(views.indexOf(view), views.length)}>
+            <span className="portal-nav-slide" aria-hidden />
             {views.map((v) => {
               const Icon = ICON[v];
               const current = v === view;
@@ -176,7 +217,8 @@ export function PortalShell({
               </form>
             </div>
           </div>
-          <div className="portal-body">
+          <div ref={body} className="portal-body">
+            {view === initialView && toast}
             {views.map((v) => (
               <div key={v} hidden={v !== view} className="flex flex-col gap-6">
                 {panels[v]}
@@ -186,7 +228,9 @@ export function PortalShell({
         </div>
 
         {/* Phones: the main pages under the thumb, the rest in a sheet */}
-        <nav aria-label={t.accountTitle} className="portal-tabbar">
+        <nav aria-label={t.accountTitle} className="portal-tabbar"
+          style={slot(tabs.includes(view) ? tabs.indexOf(view) : tabs.length, tabs.length + 1)}>
+          <span className="portal-tab-slide" aria-hidden />
           {tabs.map((v) => {
             const Icon = ICON[v];
             return (

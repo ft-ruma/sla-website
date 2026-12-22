@@ -1,6 +1,6 @@
 import {
-  BadgeCheck, CalendarDays, Check, CircleCheck, Clock, EyeOff, MapPin, Search, Send,
-  Trophy, UserCheck, Users, X,
+  BadgeCheck, Check, ChevronDown, CircleCheck, Clock, EyeOff, Search, Send,
+  Trophy, X,
 } from "lucide-react";
 import { Badge, Notice } from "@/components/bits";
 import * as act from "@/lib/dashboard-actions";
@@ -13,27 +13,26 @@ import { bestPerYear, eventSeries } from "@/lib/marks";
 import type { MemberRecord } from "@/lib/member-auth";
 import type { CoachHit, CoachView, Dashboard, EventRow, MarkRow, PrivacyKey } from "@/lib/member-dashboard";
 import {
-  CoachingTimeline, Columns, Donut, FieldHistogram, GROUP_COLORS, improvement, RadarChart, RankRing, ScoreRing,
-  Sparkline, SplitBar, standing, StrengthBars, topPercent,
+  CoachingTimeline, Columns, Donut, FieldHistogram, GROUP_COLORS, improvement, RadarChart, RankRing,
+  SplitBar, standing, StrengthBars, topPercent,
 } from "./DashboardCharts";
 import { markValue } from "@/lib/marks";
-import { markStatus, withSpec } from "./mark-text";
-import { EventProgress } from "./EventProgress";
+import { withSpec } from "./mark-text";
+import { CountUp } from "./CountUp";
+import { EventCharts, eventItems } from "./EventProgress";
+import { EventTabs } from "./EventTabs";
+import { RollText } from "./RollText";
 import { SendMarkForm } from "./SendMarkForm";
 import { DashPendingButton } from "./DashPendingButton";
-import { HubRailNav, type HubRailIcon } from "./HubRailNav";
 
-// Performance Hub: left rail, centre analytics, right insights. Server-rendered;
-// forms post to lib/dashboard-actions.ts.
+// The performance, coach and squad pages of the dashboard. Server-rendered; forms post to lib/dashboard-actions.ts.
 
 const INPUT = "dash-input";
 const BUTTON = "dash-btn";
 const SMALL = "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold";
 const GHOST = "dash-btn-ghost";
 const DARK = "dash-btn";
-const KICKER = "text-xs font-bold tracking-[0.16em] text-brand uppercase";
 const PANEL = "dash-panel p-5 sm:p-6";
-const LINK = "text-sm font-bold text-brand hover:underline underline-offset-2";
 
 const EXTRA_EVENTS: Record<string, string> = {
   "3000m": "3000m", RW: "Race walk", HM: "Half marathon", XC: "Cross country", "4x400mX": "4×400m mixed relay",
@@ -57,371 +56,49 @@ function Hidden({ lang, slaaId }: { lang: Lang; slaaId: string }) {
   );
 }
 
-function SectionHead({ id, kicker, title, intro, icon }: {
-  id: string; kicker: string; title: string; intro?: string; icon: React.ReactNode;
-}) {
+function SectionHead({ id, title, intro, action }: { id: string; title: string; intro?: string; action?: React.ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-28 dash-rise">
-      <p className={KICKER}>{kicker}</p>
-      <h2 className="mt-1.5 flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
-        <span className="grid size-10 place-items-center rounded-2xl bg-accent/10 text-accent sm:size-11">{icon}</span>
-        {title}
-      </h2>
-      {intro && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{intro}</p>}
+    <div id={id} className="dash-head">
+      <div className="min-w-0">
+        <h1 className="portal-h1">{title}</h1>
+        {intro && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{intro}</p>}
+      </div>
+      {action}
     </div>
   );
 }
 
-function nextAction(t: Dict, status: MemberRecord["status"], d: Dashboard): string {
-  if (status !== "verified") return t.dashNextActionPending;
-  if (d.is_athlete && !d.coaches.some((c) => c.state === "active")) return t.dashNextActionCoach;
-  if (d.is_athlete && d.marks.some((m) => m.status === "pending")) {
-    return fill(t.dashInsightWaiting, { count: String(d.marks.filter((m) => m.status === "pending").length) });
-  }
-  if (d.is_athlete && d.events.some((e) => e.pb && !e.verified)) return t.dashNextActionVerify;
-  if (d.is_athlete && !d.events.some((e) => e.pb)) return t.dashNextActionMark;
-  return t.dashNextActionDone;
-}
-
 /** The best place among an athlete's events, by share of the field. */
-function bestEvent(events: EventRow[]) {
+export function bestEvent(events: EventRow[]) {
   return events
     .filter((e) => e.place && e.field)
     .sort((a, b) => a.place! / a.field! - b.place! / b.field! || a.place! - b.place!)[0];
 }
 
 // ---------------------------------------------------------------------
-// Performance Hub shell: rail · main · insights
-// ---------------------------------------------------------------------
-
-function firstName(name: string) {
-  return name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/)[0] || name;
-}
-
-function ageYears(dob: string | null | undefined) {
-  if (!dob) return null;
-  const born = Date.parse(dob);
-  if (!Number.isFinite(born)) return null;
-  return Math.max(0, Math.floor((Date.now() - born) / (365.25 * 86_400_000)));
-}
-
-type Kpi = {
-  label: string; value: React.ReactNode; sub?: string; spark?: number[]; rising?: boolean;
-  delta?: string; tone?: "blue" | "green" | "orange" | "violet";
-};
-
-export function DashHub({ lang, t, r, d, email, children }: {
-  lang: Lang; t: Dict; r: MemberRecord; d: Dashboard | undefined; email: string | null;
-  children: React.ReactNode;
-}) {
-  const p = r.details;
-  const checks: [string, boolean][] = d?.is_athlete ? [
-    [t.dashChkVerified, r.status === "verified"],
-    [t.dashChkCoach, d.coaches.some((c) => c.state === "active")],
-    [t.dashChkEvents, d.events.length > 0],
-    [t.dashChkPb, d.events.some((e) => e.pb)],
-    [t.dashChkPbVerified, d.events.some((e) => e.pb) && d.events.every((e) => !e.pb || e.verified)],
-  ] : d?.is_coach && d.coach ? [
-    [t.dashChkVerified, r.status === "verified"],
-    [t.dashSumAthletes, d.coach.athletes.length > 0],
-    [t.dashSumRequests, d.coach.requests.length === 0],
-    [t.dashSumMarks, d.coach.marks.length === 0],
-  ] : [[t.dashChkVerified, r.status === "verified"]];
-  const profileScore = checks.length ? checks.filter(([, ok]) => ok).length / checks.length : 0;
-  const ranked = d?.is_athlete ? d.events.filter((e) => e.place && e.field) : [];
-  const standScore = ranked.length
-    ? ranked.reduce((s, e) => s + standing(e.place!, e.field!), 0) / ranked.length
-    : 0;
-  // Blend completeness with competitive standing so OVR feels like performance, not a checklist.
-  const score = d?.is_athlete && ranked.length
-    ? Math.min(0.99, profileScore * 0.35 + standScore * 0.65)
-    : profileScore;
-  const focus = d ? nextAction(t, r.status, d) : t.dashNextActionPending;
-  const coach = d?.coaches.find((c) => c.state === "active" && c.primary) ?? d?.coaches.find((c) => c.state === "active");
-  const best = d?.is_athlete ? bestEvent(d.events) : undefined;
-  const withPb = d?.is_athlete ? d.events.filter((e) => e.pb) : [];
-  const waiting = d?.is_athlete ? d.marks.filter((m) => m.status === "pending").length : 0;
-  const age = ageYears(p?.date_of_birth);
-  const bestTrend = best && d ? bestPerYear(best.code, [
-    ...d.marks.filter((m) => m.event === best.code && m.status === "approved"),
-    { year: best.pb_year, mark: best.pb },
-  ]) : [];
-  const bestChange = best ? improvement(best.code, bestTrend, t) : null;
-  const verifiedShare = withPb.length ? withPb.filter((e) => e.verified).length / withPb.length : 0;
-
-  const tiles: Kpi[] = [];
-  if (d?.is_athlete) {
-    tiles.push(
-      {
-        label: t.dashKpiBestRank,
-        value: best ? `#${best.place}` : "—",
-        sub: best ? `${eventLabel(lang, best.code)} · ${fill(t.dashTopPct, { pct: String(topPercent(best.place!, best.field!)) })}` : t.dashKpiNone,
-        spark: best ? [0.35, 0.42, 0.5, 0.55, standing(best.place!, best.field!)] : [0.2, 0.25, 0.22, 0.28, 0.3],
-        rising: true,
-        delta: bestChange ? `${bestChange.better ? "+" : "−"}${bestChange.text.match(/\(([\d.]+)%\)/)?.[1] ?? "0"}%` : undefined,
-        tone: "blue",
-      },
-      {
-        label: t.dashKpiVerified,
-        value: `${withPb.filter((e) => e.verified).length}/${withPb.length || 0}`,
-        sub: t.dashKpiPbCount,
-        spark: [0.25, 0.35, 0.45, 0.55, Math.max(0.15, verifiedShare)],
-        rising: verifiedShare >= 0.5,
-        delta: withPb.length ? `${Math.round(verifiedShare * 100)}%` : undefined,
-        tone: "green",
-      },
-      {
-        label: t.dashKpiWaiting,
-        value: waiting,
-        sub: t.dashActivityTitle,
-        spark: [waiting + 3, waiting + 2, waiting + 1, Math.max(0, waiting), waiting].map(Number),
-        rising: waiting === 0,
-        delta: waiting === 0 ? "0" : `+${waiting}`,
-        tone: "orange",
-      },
-      {
-        label: t.dashKpiEvents,
-        value: d.events.length,
-        sub: coach?.name ? `${t.dashKpiCoach}: ${coach.name}` : t.dashKpiCoach,
-        spark: [1, 1.5, 2, Math.max(1, d.events.length - 1), Math.max(1, d.events.length)],
-        rising: true,
-        delta: d.events.length ? `+${d.events.length}` : undefined,
-        tone: "violet",
-      },
-    );
-  } else if (d?.is_coach && d.coach) {
-    tiles.push(
-      { label: t.dashSumRequests, value: d.coach.requests.length, spark: [2, 1, d.coach.requests.length, d.coach.requests.length], rising: d.coach.requests.length === 0, tone: "orange" },
-      { label: t.dashSumMarks, value: d.coach.marks.length, spark: [3, 2, 1, d.coach.marks.length], rising: d.coach.marks.length === 0, tone: "blue" },
-      { label: t.dashSumAthletes, value: d.coach.athletes.length, spark: [1, 2, 3, d.coach.athletes.length || 1], rising: true, tone: "green" },
-      { label: t.dashKpiPast, value: d.coach.past?.length ?? d.coach.past_count, spark: [1, 1, 2, 2], rising: true, tone: "violet" },
-    );
-  }
-
-  const nav: { id: string; label: string; icon: HubRailIcon }[] = [
-    { id: `overview-${r.slaa_id}`, label: t.dashNavOverview, icon: "overview" },
-  ];
-  if (d?.is_athlete) {
-    nav.push({ id: `perf-${r.slaa_id}`, label: t.dashNavPerformance, icon: "performance" });
-    nav.push({ id: `coach-${r.slaa_id}`, label: t.dashNavCoach, icon: "coach" });
-  }
-  if (d?.is_coach) nav.push({ id: `squad-${r.slaa_id}`, label: t.dashNavSquad, icon: "squad" });
-  if (d) nav.push({ id: `privacy-${r.slaa_id}`, label: t.dashNavPrivacy, icon: "privacy" });
-  nav.push({ id: `details-${r.slaa_id}`, label: t.dashNavDetails, icon: "details" });
-
-  const roles = [d?.is_athlete && t.roleAthlete, d?.is_coach && t.roleCoach].filter(Boolean).join(" · ");
-  const club = p?.club_name || p?.academic_institution || "—";
-  const sideStats: [string, string][] = [];
-  if (d?.is_athlete) {
-    sideStats.push(
-      [t.dashKpiBestRank, best ? `#${best.place}` : "—"],
-      [t.dashKpiVerified, `${withPb.filter((e) => e.verified).length}/${withPb.length || 0}`],
-      [t.dashKpiWaiting, String(waiting)],
-      [t.dashKpiEvents, String(d.events.length)],
-      [t.dashKpiCoach, coach?.name ?? t.dashKpiNone],
-    );
-  } else if (d?.is_coach && d.coach) {
-    sideStats.push(
-      [t.dashSumAthletes, String(d.coach.athletes.length)],
-      [t.dashSumRequests, String(d.coach.requests.length)],
-      [t.dashSumMarks, String(d.coach.marks.length)],
-      [t.dashKpiPast, String(d.coach.past?.length ?? d.coach.past_count)],
-    );
-  }
-
-  const infoRows: [typeof BadgeCheck, string, string][] = [
-    [BadgeCheck, t.dashVitalId, r.slaa_id],
-    [CalendarDays, t.dateOfBirth, p ? formatDate(lang, p.date_of_birth) : "—"],
-    [Users, t.dashVitalGender, p ? (p.gender === "F" ? t.genderF : t.genderM) : "—"],
-    [MapPin, t.dashVitalDistrict, p ? districtName(lang, p.district) : "—"],
-    [Trophy, t.dashVitalClub, club],
-  ];
-
-  return (
-    <div id={`r-${r.slaa_id}`} className="hub scroll-mt-20">
-      <aside className="hub-rail" aria-label={t.dashJumpTo}>
-        <div className="hub-brand">
-          <span className="hub-brand-mark" aria-hidden>SLA</span>
-          <div>
-            <p className="text-[0.65rem] font-bold tracking-[0.16em] text-brand uppercase">{t.dashHubBrand}</p>
-            <p className="text-sm font-bold text-ink">{t.accountTitle}</p>
-          </div>
-        </div>
-        <HubRailNav ariaLabel={t.dashJumpTo} items={nav} />
-        <div className="hub-rail-cta">
-          <p className="text-xs font-bold tracking-[0.14em] text-white/70 uppercase">{t.dashFocusCta}</p>
-          <p className="mt-2 text-sm font-semibold leading-snug text-white">{focus}</p>
-          {d?.is_athlete && (
-            <a href={`#send-${d.slaa_id}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-brand">
-              <Send className="size-3.5" aria-hidden /> {t.dashSendMarkOpen}
-            </a>
-          )}
-        </div>
-        <div className="hub-rail-user">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-xs font-black text-brand">{initials(r.display_name)}</span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{r.display_name}</p>
-            <p className="truncate font-mono text-[0.68rem] text-muted">{r.slaa_id}</p>
-          </div>
-        </div>
-      </aside>
-
-      <div className="hub-main">
-        <header id={`overview-${r.slaa_id}`} className="hub-welcome scroll-mt-28">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-[2rem]">
-              {fill(t.dashWelcomeBack, { name: firstName(r.display_name) })}{" "}
-              <span aria-hidden>👋</span>
-            </h1>
-            <p className="mt-1 text-sm text-muted">{t.dashWelcomeSub}</p>
-            {email && <p className="mt-1 text-xs text-muted">{fill(t.accountSignedInAs, { email })}</p>}
-          </div>
-          {d?.is_athlete && (
-            <a href={`#perf-${r.slaa_id}`} className={`${LINK} hidden sm:inline-flex items-center gap-1`}>
-              {t.dashViewAnalytics} →
-            </a>
-          )}
-        </header>
-
-        <section className="hub-athlete dash-rise">
-          <div className="hub-athlete-media" aria-hidden>
-            <span className="hub-athlete-orb" />
-            <span className="hub-athlete-ring" />
-            <span className="hub-athlete-avatar">{initials(r.display_name)}</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{r.display_name}</h2>
-              {r.status === "verified"
-                ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden /> {t.accountVerifiedBadge}</Badge>
-                : <Badge tone="grey">{t.accountPendingBadge}</Badge>}
-            </div>
-            <p className="mt-1 text-sm font-medium text-brand/80">
-              {roles || t.accountTitle}
-              {p?.club_name ? ` · ${p.club_name}` : p?.academic_institution ? ` · ${p.academic_institution}` : ""}
-            </p>
-            <dl className="hub-vitals">
-              <div><dt>{t.dashVitalId}</dt><dd className="font-mono">{r.slaa_id}</dd></div>
-              <div><dt>{t.dashVitalAge}</dt><dd>{age ?? "—"}</dd></div>
-              <div><dt>{t.dashVitalDistrict}</dt><dd>{p ? districtName(lang, p.district) : "—"}</dd></div>
-              <div><dt>{t.dashVitalGender}</dt><dd>{p ? (p.gender === "F" ? t.genderF : t.genderM) : "—"}</dd></div>
-              <div><dt>{t.dashVitalClub}</dt><dd className="truncate" title={club}>{club}</dd></div>
-            </dl>
-          </div>
-          {d?.is_athlete && best && (
-            <div className="hub-athlete-highlight">
-              <p className="text-[0.65rem] font-bold tracking-[0.14em] text-white/65 uppercase">{t.dashKpiBestRank}</p>
-              <p className="mt-1 text-3xl font-black text-white">#{best.place}</p>
-              <p className="text-xs font-semibold text-white/80">{eventLabel(lang, best.code)}</p>
-              <p className="mt-1 text-[0.7rem] text-white/60">{fill(t.dashTopPct, { pct: String(topPercent(best.place!, best.field!)) })}</p>
-            </div>
-          )}
-        </section>
-
-        {tiles.length > 0 && (
-          <dl className="hub-kpi">
-            {tiles.map((k) => (
-              <div key={k.label} className={`hub-kpi-card tone-${k.tone ?? "blue"}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <dt>{k.label}</dt>
-                  {k.delta && (
-                    <span className={`hub-delta ${k.rising === false ? "is-down" : "is-up"}`}>{k.delta}</span>
-                  )}
-                </div>
-                <dd className="hub-kpi-value">{k.value}</dd>
-                {k.sub && <dd className="text-xs text-muted">{k.sub}</dd>}
-                {k.spark && <Sparkline values={k.spark} rising={k.rising !== false} />}
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <nav className="hub-mobile-nav" aria-label={t.dashJumpTo}>
-          {nav.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
-        </nav>
-
-        <div className="flex flex-col gap-8 sm:gap-10">{children}</div>
-      </div>
-
-      <aside className="hub-side" aria-label={t.dashSeasonSummary}>
-        <div className="hub-search" role="search">
-          <Search className="size-4 shrink-0 text-muted" aria-hidden />
-          <p className="min-w-0 flex-1 truncate text-sm text-muted">{t.dashSearchPlaceholder}</p>
-          <div className="flex max-w-[55%] gap-1 overflow-x-auto">
-            {nav.slice(0, 3).map(({ id, label }) => (
-              <a key={id} href={`#${id}`} className="hub-search-chip">{label}</a>
-            ))}
-          </div>
-        </div>
-
-        <div className="hub-side-card">
-          <h3 className="hub-side-title">{t.dashSeasonSummary}</h3>
-          <div className="mt-4 flex items-center gap-4">
-            <ScoreRing value={score} label={`${t.dashProfileTitle}: ${Math.round(score * 100)}`} tone="light" size={118} />
-            <ul className="flex flex-1 flex-col gap-2.5 text-sm">
-              {sideStats.map(([label, value]) => (
-                <li key={label} className="flex items-baseline justify-between gap-3">
-                  <span className="text-muted">{label}</span>
-                  <strong className="tabular-nums">{value}</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <ul className="mt-4 flex flex-col gap-1.5 border-t border-line pt-4 text-xs">
-            {checks.map(([label, ok]) => (
-              <li key={label} className={`flex items-center gap-1.5 ${ok ? "text-ink" : "text-muted"}`}>
-                {ok ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <span className="size-3.5 rounded-sm border border-line" aria-hidden />}
-                {label}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="hub-side-card">
-          <h3 className="hub-side-title">{t.dashPlayerInfo}</h3>
-          <ul className="mt-3 flex flex-col gap-3">
-            {infoRows.map(([Icon, label, value]) => (
-              <li key={label} className="flex items-start gap-3 text-sm">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-xs text-muted">{label}</span>
-                  <strong className="font-semibold break-words">{value}</strong>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="hub-side-action">
-          <p className="text-xs font-bold tracking-[0.14em] text-white/70 uppercase">{t.dashNextAction}</p>
-          <p className="mt-2 text-base font-bold leading-snug text-white">{focus}</p>
-          {d?.is_athlete ? (
-            <a href={`#send-${d.slaa_id}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-brand">
-              <Send className="size-4" aria-hidden /> {t.dashSendMarkOpen}
-            </a>
-          ) : d?.is_coach ? (
-            <a href={`#squad-${d.slaa_id}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-brand">
-              <Users className="size-4" aria-hidden /> {t.dashNavSquad}
-            </a>
-          ) : null}
-        </div>
-      </aside>
-    </div>
-  );
-}
-
-/** @deprecated Prefer DashHub — kept for any stray imports. */
-export function RecordHero(props: {
-  lang: Lang; t: Dict; r: MemberRecord; d: Dashboard | undefined; email: string | null;
-}) {
-  return <DashHub {...props}>{null}</DashHub>;
-}
-
-// ---------------------------------------------------------------------
 // Athlete: one card per event, then the coach section
 // ---------------------------------------------------------------------
+
+/** Marks nobody has decided on yet, each with a way to take it back. */
+function WaitingMarks({ lang, t, marks, slaaId }: { lang: Lang; t: Dict; marks: MarkRow[]; slaaId: string }) {
+  return (
+    <>
+      {marks.map((m) => (
+        <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm ring-1 ring-amber-200">
+          <span className="flex items-center gap-1.5 font-semibold">
+            <Clock className="size-4 text-amber-600" aria-hidden />
+            {fill(m.sent_to === "sla" ? t.dashWaitingForSla : t.dashWaitingFor, { mark: withSpec(m.mark, m.spec), year: String(m.year) })}
+          </span>
+          <form action={act.withdrawMark}>
+            <Hidden lang={lang} slaaId={slaaId} />
+            <input type="hidden" name="markId" value={m.id} />
+            <button className="min-h-11 px-1 text-sm font-bold text-brand underline underline-offset-2 lg:min-h-0 lg:text-xs">{t.dashWithdraw}</button>
+          </form>
+        </div>
+      ))}
+    </>
+  );
+}
 
 function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: EventRow; marks: MarkRow[]; slaaId: string }) {
   const name = eventLabel(lang, e.code);
@@ -431,13 +108,13 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
   const rankText = ranked ? fill(t.dashChartRankTip, { event: name, place: String(e.place), field: String(e.field) }) : "";
 
   return (
-    <article className="event-card dash-rise">
+    <article className="event-card">
       <div className="event-card-head">
         <div className="min-w-0">
           <p className="text-[0.68rem] font-bold tracking-[0.16em] text-white/70 uppercase">{name}</p>
           {e.pb ? (
             <>
-              <p className="mt-1 font-mono text-4xl font-black tracking-tight text-white sm:text-5xl">{e.pb}</p>
+              <p className="mt-1 font-mono text-4xl font-black tracking-tight text-white sm:text-5xl"><RollText text={e.pb} /></p>
               <p className="mt-1.5 text-xs text-white/65">{[e.spec && specLabel(e.spec), e.pb_year, e.competition].filter(Boolean).join(" · ")}</p>
             </>
           ) : <p className="mt-2 text-lg font-bold text-white/70">{t.dashNoPb}</p>}
@@ -470,19 +147,7 @@ function EventCard({ lang, t, e, marks, slaaId }: { lang: Lang; t: Dict; e: Even
           </div>
         )}
 
-        {waiting.map((m) => (
-          <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm ring-1 ring-amber-200">
-            <span className="flex items-center gap-1.5 font-semibold">
-              <Clock className="size-4 text-amber-600" aria-hidden />
-              {fill(m.sent_to === "sla" ? t.dashWaitingForSla : t.dashWaitingFor, { mark: withSpec(m.mark, m.spec), year: String(m.year) })}
-            </span>
-            <form action={act.withdrawMark}>
-              <Hidden lang={lang} slaaId={slaaId} />
-              <input type="hidden" name="markId" value={m.id} />
-              <button className="min-h-11 px-1 text-sm font-bold text-brand underline underline-offset-2 lg:min-h-0 lg:text-xs">{t.dashWithdraw}</button>
-            </form>
-          </div>
-        ))}
+        <WaitingMarks lang={lang} t={t} marks={waiting} slaaId={slaaId} />
       </div>
     </article>
   );
@@ -496,20 +161,17 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
   const active = d.coaches.filter((c) => c.state === "active");
   const awaiting = d.coaches.filter((c) => c.state === "awaiting");
   const past = d.coaches.filter((c) => c.state === "past");
-  const recent = Date.now() - 30 * 86_400_000;
-  const activity = d.marks
-    .filter((m) => m.status === "pending" || Date.parse(m.at) > recent || m.status === "approved")
-    .filter((m) => m.status !== "previous")
-    .slice(0, 6);
   const strength = d.events
     .filter((e) => e.place && e.field)
     .map((e) => ({ code: e.code, label: eventLabel(lang, e.code), place: e.place!, field: e.field!, top: fill(t.dashTopPct, { pct: String(topPercent(e.place!, e.field!)) }) }))
     .sort((a, b) => a.place / a.field - b.place / b.field);
-  const eventCodes = [...new Set([...d.events.map((e) => e.code), ...EVENTS.map((e) => e.code)])];
+  const eventCodes = [...new Set([...d.events.map((e) => e.code), ...EVENTS.filter((e) => !e.recordsOnly).map((e) => e.code)])];
   const year = new Date().getFullYear();
 
   const trend = eventSeries(d.events, d.marks).sort((a, b) => b.points.length - a.points.length)[0];
   const trendChange = trend ? improvement(trend.code, bestPerYear(trend.code, trend.points), t) : null;
+  const items = eventItems(lang, t, d);
+  const waitingFor = (code: string) => d.marks.filter((m) => m.event === code && m.status === "pending");
   const insights: string[] = [];
   if (status !== "verified") insights.push(t.dashNextActionPending);
   else if (!active.length) insights.push(t.dashNextActionCoach);
@@ -530,54 +192,53 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
     <>
       {only !== "coach" && (
       <section className="flex flex-col gap-5">
-        <SectionHead id={`perf-${d.slaa_id}`} kicker={t.dashNavPerformance} title={t.dashEventsTitle}
-          intro={t.dashEventsIntro} icon={<Trophy className="size-5" aria-hidden />} />
-
-        <a href={`#send-${d.slaa_id}`} className={`${BUTTON} w-full sm:w-auto sm:self-start lg:hidden`}>
-          <Send className="size-4" aria-hidden /> {t.dashSendMark}
-        </a>
+        <SectionHead id={`perf-${d.slaa_id}`} title={t.dashEventsTitle} intro={t.dashEventsIntro}
+          action={<a href={`#send-${d.slaa_id}`} className={`${BUTTON} max-sm:w-full`}><Send className="size-4" aria-hidden /> {t.dashSendMark}</a>} />
 
         {insights.length > 0 && (
-          <div className="hub-insight-strip">
+          <div className="dash-tips">
             {insights.slice(0, 3).map((tip) => (
-              <span key={tip} className="hub-insight-chip">{tip}</span>
+              <span key={tip} className="dash-tip">{tip}</span>
             ))}
           </div>
         )}
 
-        <div className={PANEL}>
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <h3 className="text-base font-bold">{t.dashPerformanceTrend}</h3>
-            {d.results_history && <a href={`#send-${d.slaa_id}`} className={`${LINK} inline-flex min-h-11 items-center lg:min-h-0`}>{t.progAdd}</a>}
-          </div>
-          <EventProgress lang={lang} t={t} d={d} list />
+        {items.length ? (
+          <EventTabs label={t.portalPickEvent} items={items.map(({ event, series, ...tab }) => ({
+            ...tab,
+            panel: (
+              <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                {event
+                  ? <EventCard lang={lang} t={t} e={event} marks={d.marks} slaaId={d.slaa_id} />
+                  : waitingFor(tab.code).length > 0 && <div className={`${PANEL} flex flex-col gap-3`}><WaitingMarks lang={lang} t={t} marks={waitingFor(tab.code)} slaaId={d.slaa_id} /></div>}
+                <div className="dash-panel p-4 sm:p-5">
+                  {series.length ? (
+                    <>
+                      <p className="mb-4 text-sm text-muted">{t.progHint}</p>
+                      <EventCharts lang={lang} t={t} series={series} list />
+                    </>
+                  ) : <p className="py-10 text-center text-sm text-muted">{t.progNone}</p>}
+                </div>
+              </div>
+            ),
+          }))} />
+        ) : <Notice>{t.dashNoEvents}</Notice>}
+        <p className="text-xs text-muted">{d.spec_ranks ? t.dashRankNoteSpec : t.dashRankNote}</p>
+
+        <div id={`send-${d.slaa_id}`} className={`${PANEL} dash-send`}>
+          <h3 className="flex items-center gap-2 text-lg font-bold">
+            <Send className="size-4 text-brand" aria-hidden /> {t.dashSendMark}
+          </h3>
+          <p className="mt-2 text-sm text-muted">{d.mark_options
+            ? (active.length ? t.dashSendMarkIntroBoth : t.dashSendMarkNoCoachBoth)
+            : (active.length ? t.dashSendMarkIntro : t.dashSendMarkNoCoach)}</p>
+          {d.results_history && <p className="mt-1 text-sm text-muted">{t.dashSendPast}</p>}
+          <SendMarkForm lang={lang} t={t} slaaId={d.slaa_id} year={year} hasCoach={active.length > 0} options={!!d.mark_options}
+            events={eventCodes.map((code) => ({ code, label: eventLabel(lang, code) }))}
+            specs={Object.fromEntries(d.events.map((e) => [e.code, e.spec]))} />
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <div className={PANEL}>
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h3 className="text-base font-bold">{t.dashActivityTitle}</h3>
-              <a href={`#send-${d.slaa_id}`} className={`${LINK} inline-flex min-h-11 items-center lg:min-h-0`}>{t.dashViewAll}</a>
-            </div>
-            {activity.length ? (
-              <ol className="flex flex-col">
-                {activity.slice(0, 5).map((m) => (
-                  <li key={m.id} className="hub-match-row">
-                    <span className={`hub-match-dot ${
-                      { pending: "is-pending", approved: "is-win", rejected: "is-loss", withdrawn: "is-draw", previous: "is-draw" }[m.status]}`} aria-hidden />
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eef1f8] text-[0.65rem] font-black text-brand">
-                      {m.event.slice(0, 3)}
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm">
-                      <strong className="block truncate">{withSpec(eventLabel(lang, m.event), m.spec)}</strong>
-                      <span className="text-xs text-muted">{markStatus(t, m)} · {m.year}{m.competition ? ` · ${m.competition}` : ""}</span>
-                    </span>
-                    <span className="font-mono text-sm font-black tabular-nums">{m.mark}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : <p className="text-sm text-muted">{t.dashActivityEmpty}</p>}
-          </div>
+        <div className="grid items-start gap-5 md:grid-cols-2">
           <div className={PANEL}>
             <h3 className="text-base font-bold">{t.dashStrengthTitle}</h3>
             <p className="mt-1 mb-3 text-sm text-muted">{t.dashRadarHint}</p>
@@ -598,33 +259,12 @@ export function AthleteDashboard({ lang, t, d, status, coachQuery, hits, only }:
             ) : <p className="text-sm text-muted">{t.dashActivityEmpty}</p>}
           </div>
         </div>
-
-        {d.events.length ? (
-          <div className="grid gap-5 md:grid-cols-2">
-            {d.events.map((e) => <EventCard key={e.code} lang={lang} t={t} e={e} marks={d.marks} slaaId={d.slaa_id} />)}
-          </div>
-        ) : <Notice>{t.dashNoEvents}</Notice>}
-        <p className="text-xs text-muted">{d.spec_ranks ? t.dashRankNoteSpec : t.dashRankNote}</p>
-
-        <div id={`send-${d.slaa_id}`} className={`${PANEL} scroll-mt-28 border-l-4 border-brand`}>
-          <h3 className="flex items-center gap-2 text-lg font-bold">
-            <Send className="size-4 text-brand" aria-hidden /> {t.dashSendMark}
-          </h3>
-          <p className="mt-2 text-sm text-muted">{d.mark_options
-            ? (active.length ? t.dashSendMarkIntroBoth : t.dashSendMarkNoCoachBoth)
-            : (active.length ? t.dashSendMarkIntro : t.dashSendMarkNoCoach)}</p>
-          {d.results_history && <p className="mt-1 text-sm text-muted">{t.dashSendPast}</p>}
-          <SendMarkForm lang={lang} t={t} slaaId={d.slaa_id} year={year} hasCoach={active.length > 0} options={!!d.mark_options}
-            events={eventCodes.map((code) => ({ code, label: eventLabel(lang, code) }))}
-            specs={Object.fromEntries(d.events.map((e) => [e.code, e.spec]))} />
-        </div>
       </section>
       )}
 
       {only !== "performance" && (
       <section className="flex flex-col gap-5">
-        <SectionHead id={`coach-${d.slaa_id}`} kicker={t.dashNavCoach} title={t.dashCoachTitle}
-          icon={<UserCheck className="size-6 text-accent" aria-hidden />} />
+        <SectionHead id={`coach-${d.slaa_id}`} title={t.dashCoachTitle} />
         {!active.length && <Notice>{t.dashNeedCoach}</Notice>}
         {(active.length > 0 || awaiting.length > 0) && (
           <div className="grid gap-4 md:grid-cols-2">
@@ -754,7 +394,7 @@ function Leaderboard({ lang, t, c }: { lang: Lang; t: Dict; c: CoachView }) {
             </p>
             {e?.place && e.field && (
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                <span className="block h-full rounded-full bg-accent" style={{ width: `${standing(e.place, e.field) * 100}%` }} />
+                <span className="draw-across block h-full rounded-full bg-accent" style={{ width: `${standing(e.place, e.field) * 100}%` }} />
               </span>
             )}
           </div>
@@ -787,7 +427,7 @@ function Leaderboard({ lang, t, c }: { lang: Lang; t: Dict; c: CoachView }) {
                 {e?.place && e.field ? (
                   <span className="flex items-center gap-2" title={fill(t.dashChartRankTip, { event: eventLabel(lang, e.code), place: String(e.place), field: String(e.field) })}>
                     <span className="font-bold">#{e.place}</span>
-                    <span className="h-1.5 w-16 bg-line"><span className="block h-full bg-accent" style={{ width: `${standing(e.place, e.field) * 100}%` }} /></span>
+                    <span className="h-1.5 w-16 bg-line"><span className="draw-across block h-full bg-accent" style={{ width: `${standing(e.place, e.field) * 100}%` }} /></span>
                     <span className="text-xs text-muted">{fill(t.dashTopPct, { pct: String(topPercent(e.place, e.field)) })}</span>
                   </span>
                 ) : <span className="text-muted">—</span>}
@@ -946,24 +586,24 @@ function PastAndTimeline({ lang, t, d, c }: { lang: Lang; t: Dict; d: Dashboard;
   );
 }
 
-export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboard }) {
+export function CoachDashboard({ lang, t, d, heading = true }: { lang: Lang; t: Dict; d: Dashboard; heading?: boolean }) {
   const c = d.coach!;
   return (
     <section className="flex flex-col gap-5">
-      <SectionHead id={`squad-${d.slaa_id}`} kicker={t.dashNavSquad} title={t.dashNeedsYou}
-        icon={<Users className="size-5" aria-hidden />} />
+      {heading && <SectionHead id={`squad-${d.slaa_id}`} title={t.dashNavSquad} />}
       <nav className="portal-jump" aria-label={t.dashJumpTo}>
         {([
           ["requests", t.dashSumRequests, c.requests.length, true], ["marks", t.dashSumMarks, c.marks.length, true],
           ["list", t.dashSumAthletes, c.athletes.length, false], ["past", t.dashKpiPast, c.past?.length ?? c.past_count, false],
         ] as const).map(([key, label, count, todo]) => (
           <a key={key} href={`#${key}-${d.slaa_id}`} className={todo && count ? "is-todo" : undefined}>
-            <strong>{count}</strong><span>{label}</span>
+            <strong><CountUp value={count} /></strong><span>{label}</span>
           </a>
         ))}
       </nav>
+      <h2 className="portal-h2">{t.dashNeedsYou}</h2>
       <div className="grid gap-5 md:grid-cols-2">
-        <div id={`requests-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-accent`}>
+        <div id={`requests-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4`}>
           <h3 className="flex items-center justify-between gap-3 font-bold">
             {t.dashRequestsTitle}
             <span className="rounded-full bg-night px-2.5 py-0.5 text-xs text-white tabular-nums">{c.requests.length}</span>
@@ -1000,7 +640,7 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
           ) : <AllClear t={t} />}
         </div>
 
-        <div id={`marks-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4 border-t-4 border-t-gold`}>
+        <div id={`marks-${d.slaa_id}`} className={`${PANEL} flex flex-col gap-4`}>
           <h3 className="flex items-center justify-between gap-3 font-bold">
             {t.dashMarksTitle}
             <span className="rounded-full bg-night px-2.5 py-0.5 text-xs text-white tabular-nums">{c.marks.length}</span>
@@ -1058,12 +698,13 @@ export function CoachDashboard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboa
           <h3 className="text-xs font-bold tracking-[0.16em] text-muted uppercase">{t.dashAthleteDetails}</h3>
           {c.athletes.map((a) => (
             <details key={a.link} className="dash-panel overflow-hidden">
-              <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 select-none max-sm:flex-wrap">
+              <summary className="dash-summary flex cursor-pointer items-center gap-3 px-4 py-3 select-none max-sm:flex-wrap">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-night text-xs font-black text-white">{initials(a.full_name)}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <strong>{a.full_name}</strong> <span className="font-mono text-xs text-muted">{a.athlete_id}</span>
                 </span>
                 {a.events.some((e) => e.pb && !e.verified) && <Badge tone="grey">{t.dashPbUnverified}</Badge>}
+                <ChevronDown className="dash-chevron size-5 text-muted" aria-hidden />
               </summary>
               <div className="border-t border-line px-4 py-4 text-sm">
                 <p className="text-muted">

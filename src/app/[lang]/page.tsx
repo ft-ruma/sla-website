@@ -11,6 +11,7 @@ import { RaceClock } from "@/components/RaceClock";
 import { VerifyIdForm } from "@/components/VerifyIdForm";
 import type { NavKey } from "@/components/nav";
 import { getCompetitions, getNews, getRankings, getRecords, getSettings } from "@/lib/cms";
+import { recordMark, relayTeam } from "@/lib/records";
 import { calendar, daysUntil } from "@/lib/competitions";
 import { districtName } from "@/lib/districts";
 import { formatMark, getEvent } from "@/lib/events";
@@ -53,7 +54,9 @@ export default async function Home({ params }: LangParams) {
   const { live, upcoming } = calendar(competitions);
   const [lead, ...rest] = news;
   const leaders = rankings.filter((r) => r.rows.length).slice(0, 6);
-  const records = allRecords.filter((r) => r.category === "senior").slice(0, 4);
+  // the headline records: the sprints and the field events people know, men and women
+  const records = ["100m", "400m", "JT"].flatMap((e) => (["M", "F"] as const).map((g) => allRecords.find((r) => r.category === "senior" && r.event === e && r.gender === g)))
+    .filter((r) => r !== undefined).slice(0, 5);
   // editors can override the hero text in /admin/settings
   const hero = {
     kicker: settings.heroKicker?.[lang] || t.heroKicker,
@@ -185,8 +188,8 @@ export default async function Home({ params }: LangParams) {
       <section id="leaders" className="scroll-mt-[var(--header-h)] bg-night text-white">
         <Container className="grid gap-x-16 gap-y-14 py-14 sm:py-20 lg:grid-cols-2">
           {[
-            { title: t.seasonLeaders, all: t.allRankings, href: "/rankings", rows: leaders.map((r) => ({ event: r.event, gender: r.gender, athlete: r.rows[0].athlete, mark: r.rows[0].mark, href: `/rankings?event=${r.event}&gender=${r.gender}` })) },
-            { title: t.nationalRecords, all: t.allRecords, href: "/records", rows: records.map((r) => ({ event: r.event, gender: r.gender, athlete: r.athlete, mark: r.mark, href: "/records" })) },
+            { title: t.seasonLeaders, all: t.allRankings, href: "/rankings", rows: leaders.map((r) => ({ event: r.event, gender: r.gender, athlete: r.rows[0].athlete, mark: formatMark(r.event, r.rows[0].mark), href: `/rankings?event=${r.event}&gender=${r.gender}` })) },
+            { title: t.nationalRecords, all: t.allRecords, href: "/records", rows: records.map((r) => ({ event: r.event, gender: r.gender, athlete: relayTeam(r.athlete).name, mark: recordMark(r), href: "/records" })) },
           ].filter((b) => b.rows.length).map((b) => (
             <div key={b.href} className="flex flex-col">
               <h2 className="reveal display mb-4 text-[2rem] sm:text-4xl ta:text-[1.4rem] sm:ta:text-3xl">{b.title}</h2>
@@ -198,7 +201,7 @@ export default async function Home({ params }: LangParams) {
                         <span className="block text-sm font-semibold text-white/70">{getEvent(r.event).name[lang]} · {r.gender === "M" ? t.men : t.women}</span>
                         <span className="mt-0.5 block text-lg leading-snug font-bold">{r.athlete}</span>
                       </span>
-                      <span className="num shrink-0 text-4xl text-gold sm:text-5xl">{formatMark(r.event, r.mark)}</span>
+                      <span className="num shrink-0 text-4xl text-gold sm:text-5xl">{r.mark}</span>
                     </Link>
                   </li>
                 ))}

@@ -7,5 +7,5 @@ export const SAMPLE_CONTENT = true;
 export { NEWS } from "./news";
 export { COMPETITIONS } from "./competitions";
 export { RANKINGS } from "./rankings";
-export { RECORDS } from "./records";
+export { RECORDS, RECORDS_AS_OF } from "./records";
 export { ABOUT_STATEMENTS, PAGES, type PageKey } from "./pages";

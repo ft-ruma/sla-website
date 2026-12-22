@@ -54,9 +54,16 @@ export type NationalRecord = Performance & {
   event: string;
   gender: "M" | "F";
   year: number;
+  /** The day it was set (YYYY-MM-DD). Older entries have only the year. */
+  date?: string;
+  /** Hand-timed: written with one decimal, as 14:08.5. */
+  hand?: boolean;
   venue: string;
   category: "senior" | "junior";
 };
+
+/** When the records list was last confirmed by SLA ("As at …"). */
+export type RecordsInfo = { asOf: string };
 
 /** A PDF on the Downloads page. */
 export type Download = { id: string; title: L10n; file: string; name: string; date: string };

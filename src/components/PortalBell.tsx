@@ -68,7 +68,7 @@ export function PortalBell({ lang, t, d, recordId, go }: {
 
   return (
     <div ref={root} className="sm:relative">
-      <button ref={button} type="button" className="portal-bell" onClick={toggle} aria-expanded={open} aria-controls="portal-notifications"
+      <button ref={button} type="button" className={`portal-bell ${badge ? "has-new" : ""}`} onClick={toggle} aria-expanded={open} aria-controls="portal-notifications"
         aria-label={badge ? `${t.portalNotifTitle}: ${fill(t.portalNotifications, { count: String(badge) })}` : t.portalNotifTitle}>
         <Bell className="size-5" aria-hidden />
         {badge > 0 && <span className="portal-bell-dot">{badge > 9 ? "9+" : badge}</span>}

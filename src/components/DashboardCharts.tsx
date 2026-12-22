@@ -12,12 +12,11 @@ export { fieldGap, improvement, standing, topPercent } from "@/lib/marks";
 export function RankRing({ place, field, size = 76, label }: { place: number; field: number; size?: number; label: string }) {
   const r = 30, c = 2 * Math.PI * r;
   const share = standing(place, field);
-  const podium = place <= 3;
   return (
     <svg viewBox="0 0 76 76" width={size} height={size} role="img" aria-label={label} className="shrink-0">
       <title>{label}</title>
-      <circle cx={38} cy={38} r={r} fill="none" stroke="currentColor" strokeOpacity={0.12} strokeWidth={7} />
-      <circle cx={38} cy={38} r={r} fill="none" stroke={podium ? "var(--color-gold)" : "var(--color-accent)"}
+      <circle cx={38} cy={38} r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={7} />
+      <circle cx={38} cy={38} r={r} fill="none" stroke="var(--color-gold)" className="draw-ring"
         strokeWidth={7} strokeLinecap="round" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 38 38)" />
       <text x={38} y={43} textAnchor="middle" fontSize={20} fontWeight={800} fill="currentColor">#{place}</text>
     </svg>
@@ -48,13 +47,13 @@ export function RadarChart({ rows }: { rows: { label: string; value: number }[] 
         const [x, y] = pt(i, 1);
         return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(6,7,248,0.12)" />;
       })}
-      <polygon points={poly} fill="rgba(6,7,248,0.18)" stroke="var(--color-brand)" strokeWidth={2.5} />
+      <polygon points={poly} className="draw-radar" fill="rgba(6,7,248,0.18)" stroke="var(--color-brand)" strokeWidth={2.5} />
       {rows.map((r, i) => {
         const [x, y] = pt(i, Math.max(0.08, Math.min(1, r.value)));
         const [lx, ly] = pt(i, 1.18);
         return (
-          <g key={r.label}>
-            <circle cx={x} cy={y} r={4} fill="var(--color-brand)" stroke="#fff" strokeWidth={2} />
+          <g key={r.label} style={{ "--i": i / n } as React.CSSProperties}>
+            <circle className="draw-dot" cx={x} cy={y} r={4} fill="var(--color-brand)" stroke="#fff" strokeWidth={2} />
             <text x={lx} y={ly + 4} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--color-ink)">{r.label}</text>
           </g>
         );
@@ -104,10 +103,12 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
               </rect>
               {n > 0 && (
                 <path d={`M${x},${H - B} V${yTop + 3} q0,-3 3,-3 h${bw - gap - 6} q3,0 3,3 V${H - B} Z`}
+                  className="draw-up" style={{ "--i": i / bins } as React.CSSProperties}
                   fill={isMine ? "var(--color-accent)" : "rgba(17,17,17,0.14)"} pointerEvents="none" />
               )}
               {isMine && (
-                <text x={x + (bw - gap) / 2} y={yTop - 4} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--color-ink)">
+                <text x={i < bins / 4 ? x : i >= (bins * 3) / 4 ? x + bw - gap : x + (bw - gap) / 2} y={yTop - 4}
+                  textAnchor={i < bins / 4 ? "start" : i >= (bins * 3) / 4 ? "end" : "middle"} fontSize={12} fontWeight={800} fill="var(--color-ink)">
                   {t.dashYou}
                 </text>
               )}
@@ -115,7 +116,7 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
           );
         })}
         <line x1={0} x2={W} y1={H - B} y2={H - B} stroke="var(--color-line)" />
-        <text x={W} y={H - 3} textAnchor="end" fontSize={11} fill="var(--color-muted)">{t.dashFieldBetter}</text>
+        <text x={W} y={H - 3} textAnchor="end" fontSize={12} fill="var(--color-muted)">{t.dashFieldBetter}</text>
       </svg>
       <p className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-muted">{fill(t.dashAheadOf, { n: String(ahead), total: String(dist.length - 1) })}</span>
@@ -130,7 +131,7 @@ export function FieldHistogram({ code, dist, mine, place, t }: {
 }
 
 // ---------------------------------------------------------------------
-// Athlete: strength profile across events, and profile strength ring
+// Athlete: strength profile across events
 // ---------------------------------------------------------------------
 
 const BAR_TONES = ["#0607f8", "#16a34a", "#e85d04", "#7c3aed", "#0891b2", "#db2777"];
@@ -145,61 +146,12 @@ export function StrengthBars({ rows }: { rows: { label: string; place: number; f
             <span className="text-xs font-bold tabular-nums text-brand">{r.top} · #{r.place}</span>
           </div>
           <div className="mt-1.5 h-3.5 overflow-hidden rounded-full bg-black/[0.06]">
-            <div className="h-full rounded-full transition-[width]"
+            <div className="draw-across h-full rounded-full"
               style={{ width: `${Math.max(6, standing(r.place, r.field) * 100)}%`, background: BAR_TONES[i % BAR_TONES.length] }} />
           </div>
         </li>
       ))}
     </ul>
-  );
-}
-
-export function ScoreRing({ value, label, size = 112, tone = "dark" }: {
-  value: number; label: string; size?: number; tone?: "dark" | "light";
-}) {
-  const r = 44, c = 2 * Math.PI * r;
-  const light = tone === "light";
-  return (
-    <svg viewBox="0 0 112 112" width={size} height={size} role="img" aria-label={label} className="shrink-0">
-      <title>{label}</title>
-      <circle cx={56} cy={56} r={r} fill="none" stroke={light ? "rgba(6,7,248,0.12)" : "rgba(255,255,255,0.14)"} strokeWidth={10} />
-      <circle cx={56} cy={56} r={r} fill="none" stroke={light ? "var(--color-brand)" : "var(--color-gold)"} strokeWidth={10} strokeLinecap="butt"
-        strokeDasharray={`${value * c} ${c}`} transform="rotate(-90 56 56)" />
-      <text x={56} y={54} textAnchor="middle" fontSize={24} fontWeight={900} fill={light ? "var(--color-ink)" : "#fff"}>
-        {Math.round(value * 100)}
-      </text>
-      <text x={56} y={72} textAnchor="middle" fontSize={11} fontWeight={700} fill={light ? "var(--color-muted)" : "rgba(255,255,255,0.7)"}>
-        {light ? "OVR" : "%"}
-      </text>
-    </svg>
-  );
-}
-
-/** Tiny KPI sparkline — values rise visually; used only for shape, not scale. */
-export function Sparkline({ values, rising = true }: { values: number[]; rising?: boolean }) {
-  if (values.length < 2) return null;
-  const W = 120, H = 34, P = 2;
-  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-  const coords = values.map((v, i) => {
-    const x = P + (i / (values.length - 1)) * (W - P * 2);
-    const y = P + (1 - (v - lo) / span) * (H - P * 2);
-    return [x, y] as const;
-  });
-  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `M${coords[0][0].toFixed(1)},${(H - P).toFixed(1)} L${line.replace(/ /g, " L")} L${coords[coords.length - 1][0].toFixed(1)},${(H - P).toFixed(1)} Z`;
-  const color = rising ? "#16a34a" : "#c1121f";
-  const gid = `sp-${rising ? "up" : "dn"}-${values.length}-${Math.round(values[0] * 100)}`;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-8 w-full" aria-hidden>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${gid})`} />
-      <polyline fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" points={line} />
-    </svg>
   );
 }
 
@@ -224,7 +176,7 @@ export function Donut({ slices, total, centerLabel }: {
         {slices.filter((s) => s.value > 0).map((s) => {
           const len = (s.value / sum) * c;
           const el = (
-            <circle key={s.label} cx={60} cy={60} r={r} fill="none" stroke={s.color} strokeWidth={16}
+            <circle key={s.label} className="draw-ring" cx={60} cy={60} r={r} fill="none" stroke={s.color} strokeWidth={16}
               strokeDasharray={`${Math.max(0, len - 2)} ${c}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)">
               <title>{`${s.label}: ${s.value}`}</title>
             </circle>
@@ -253,7 +205,7 @@ export function SplitBar({ parts }: { parts: { label: string; value: number; cla
   const sum = parts.reduce((n, p) => n + p.value, 0) || 1;
   return (
     <div>
-      <div className="flex h-4 gap-[2px]">
+      <div className="draw-across flex h-4 gap-[2px] overflow-hidden rounded-full">
         {parts.filter((p) => p.value > 0).map((p) => (
           <div key={p.label} className={p.className} style={{ width: `${(p.value / sum) * 100}%` }} title={`${p.label}: ${p.value}`} />
         ))}
@@ -278,7 +230,7 @@ export function Columns({ items }: { items: { label: string; value: number }[] }
       {items.map((i) => (
         <div key={i.label} className="flex flex-1 flex-col items-center gap-1" title={`${i.label}: ${i.value}`}>
           <span className="text-xs font-bold tabular-nums">{i.value}</span>
-          <div className="w-full max-w-10 rounded-t-[4px] bg-brand" style={{ height: `${Math.max(i.value ? 6 : 0, (i.value / top) * 64)}px` }} />
+          <div className="w-full draw-up max-w-10 rounded-t-[4px] bg-brand" style={{ height: `${Math.max(i.value ? 6 : 0, (i.value / top) * 64)}px` }} />
           <span className="text-xs text-muted">{i.label}</span>
         </div>
       ))}
@@ -317,7 +269,7 @@ export function CoachingTimeline({ stints, now, labels }: {
                   <span key={y} className="absolute inset-y-0 w-px bg-white" style={{ left: `${pos(y)}%` }} aria-hidden />
                 ))}
                 <span
-                  className={`absolute inset-y-0.5 ${s.current ? "bg-accent" : s.pending ? "border border-dashed border-black/40 bg-transparent" : "bg-black/30"}`}
+                  className={`draw-across absolute inset-y-0.5 rounded-sm ${s.current ? "bg-accent" : s.pending ? "border border-dashed border-black/40 bg-transparent" : "bg-black/30"}`}
                   style={{ left: `${pos(s.start)}%`, width: `${Math.max(2, ((end - s.start + 1) / span) * 100)}%` }}
                   role="img" aria-label={tip}
                 />

@@ -6,14 +6,16 @@ import { redirect } from "next/navigation";
 import type { PageKey } from "@/content";
 import type { InfoPage } from "@/content/pages";
 import type {
-  Competition, CompetitionCategory, Download, EventResults, NationalRecord, NewsCategory, NewsItem, RankingList, SiteSettings,
+  Competition, CompetitionCategory, Download, EventResults, NationalRecord, NewsCategory, NewsItem, RankingList, RecordsInfo, SiteSettings,
 } from "@/content/types";
 import * as cms from "@/lib/cms-admin";
 import { changeOwnPassword, encodePassword, requireEditor, signIn, signOut } from "@/lib/cms-auth";
 import { DISTRICTS } from "@/lib/districts";
 import { EVENTS } from "@/lib/events";
 import type { L10n } from "@/lib/i18n";
-import { parseMarkInput, parseRows } from "@/lib/mark-input";
+import { parseRows } from "@/lib/mark-input";
+import { parseRecordRows, readRecordMark, recordDate } from "@/lib/records";
+import { RECORDS, RECORDS_AS_OF } from "@/content";
 
 // Every form in /admin. Each one checks the editor, validates, saves through
 // the database functions, refreshes the public site and returns with a
@@ -206,22 +208,70 @@ export async function deleteRanking(form: FormData) {
 export async function saveRecord(form: FormData) {
   await requireEditor();
   const event = field(form, "event");
-  const mark = EVENT_CODES.includes(event) ? parseMarkInput(event, field(form, "mark")) : null;
-  const year = Number(field(form, "year", 4));
+  const mark = EVENT_CODES.includes(event) ? readRecordMark(event, field(form, "mark")) : null;
+  const date = recordDate(field(form, "date", 10));
   const windText = field(form, "wind", 6);
   const wind = windText ? Number(windText.replace(",", ".")) : undefined;
-  if (mark === null || !field(form, "athlete") || !Number.isInteger(year) || year < 1900 || year > 2100
-      || (wind !== undefined && Number.isNaN(wind))) {
+  if (mark === null || !field(form, "athlete") || !date || (wind !== undefined && Number.isNaN(wind))) {
     back("/admin/records", "missing");
   }
   const key = field(form, "key", 120) || `r-${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
   const doc: NationalRecord = {
     category: field(form, "category") === "junior" ? "junior" : "senior",
     event, gender: field(form, "gender") === "F" ? "F" : "M",
-    athlete: field(form, "athlete", 120), club: field(form, "club", 120), mark: mark!, year,
+    athlete: field(form, "athlete", 300), club: field(form, "club", 120), ...mark!, date: date!, year: Number(date!.slice(0, 4)),
     venue: field(form, "venue", 120), ...(wind !== undefined ? { wind } : {}),
   };
-  const ok = await cms.saveItem("record", key, doc, { sortDate: `${year}-01-01` });
+  const ok = await cms.saveItem("record", key, doc, { sortDate: date });
+  refresh();
+  back("/admin/records", ok ? "saved" : "failed");
+}
+
+/** Puts a new list in place of one gender's senior records (or both): the old rows go, the new ones come in. */
+async function replaceSenior(rows: NationalRecord[], genders: ("M" | "F")[], dropSamples = false) {
+  // the sample records copied in at setup (keys r-seed-…) go too when the official list is loaded
+  const old = (await cms.listItems<NationalRecord>("record"))
+    .filter((i) => (i.doc.category === "senior" && genders.includes(i.doc.gender)) || (dropSamples && i.key.startsWith("r-seed-")));
+  let ok = true;
+  for (const [i, r] of rows.entries()) {
+    ok = (await cms.saveItem("record", `r-${r.gender}-${r.event}`.toLowerCase(), r, { sortDate: r.date ?? `${r.year}-01-01`, sortOrder: i })) && ok;
+  }
+  const kept = new Set(rows.map((r) => `r-${r.gender}-${r.event}`.toLowerCase()));
+  for (const o of old) if (!kept.has(o.key)) ok = (await cms.deleteItem("record", o.key)) && ok;
+  return ok;
+}
+
+async function saveAsOf(asOf: string | null) {
+  return !asOf || cms.saveItem("setting", "records", { asOf } satisfies RecordsInfo);
+}
+
+/** The national records SLA published as at 25 November 2026, built into the website. */
+export async function loadOfficialRecords() {
+  await requireEditor();
+  const ok = (await replaceSenior(RECORDS, ["M", "F"], true)) && (await saveAsOf(RECORDS_AS_OF));
+  refresh();
+  back("/admin/records", ok ? "recordsLoaded" : "failed");
+}
+
+/** Rows pasted from the records spreadsheet replace that gender's senior records. Nothing changes if a line cannot be read. */
+export async function importRecords(form: FormData) {
+  await requireEditor();
+  const gender = field(form, "gender") === "F" ? "F" : "M";
+  const { rows, errors } = parseRecordRows(field(form, "rows", 60000), gender);
+  const asOf = field(form, "asOf", 10) ? recordDate(field(form, "asOf", 10)) : null;
+  if (errors.length || !rows.length || (field(form, "asOf", 10) && !asOf)) {
+    back("/admin/records", "importErrors", errors.length ? errors : ["Paste at least one record, and a valid “as at” date."]);
+  }
+  const ok = (await replaceSenior(rows, [gender])) && (await saveAsOf(asOf));
+  refresh();
+  back("/admin/records", ok ? "recordsImported" : "failed");
+}
+
+export async function saveRecordsInfo(form: FormData) {
+  await requireEditor();
+  const asOf = recordDate(field(form, "asOf", 10));
+  if (!asOf) back("/admin/records", "missing");
+  const ok = await saveAsOf(asOf);
   refresh();
   back("/admin/records", ok ? "saved" : "failed");
 }

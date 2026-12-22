@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ABOUT_STATEMENTS, COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS } from "@/content";
+import { eventCode, parseRecordRows, recordDate, recordMark, relayTeam } from "@/lib/records";
 import { en } from "@/lib/dict/en";
 import { si } from "@/lib/dict/si";
 import { ta } from "@/lib/dict/ta";
@@ -203,5 +204,41 @@ describe("admin mark input", () => {
     expect(rowsToText("100m", rows, "result")).toBe("K. D. Perera, Army, 10.21, +1.4\nM. R. Fernando, Navy, 10.35, ");
     const ranking = parseRows("LJ", "A. S. Kumara, Air Force, 7.68, +0.9, 2026-07-12, Air Force Open", "ranking");
     expect(ranking.rows[0]).toMatchObject({ mark: 7680, date: "2026-07-12", competition: "Air Force Open" });
+  });
+});
+
+describe("national records", () => {
+  it("has the 23 men's and 23 women's records of 25 November 2026", () => {
+    expect(RECORDS.filter((r) => r.gender === "M")).toHaveLength(23);
+    expect(RECORDS.filter((r) => r.gender === "F")).toHaveLength(23);
+    const find = (event: string, g: "M" | "F") => RECORDS.find((r) => r.event === event && r.gender === g)!;
+    expect(recordMark(find("100m", "M"))).toBe("9.96");
+    expect(recordMark(find("5000m", "M"))).toBe("14:08.5");
+    expect(recordMark(find("10000m", "M"))).toBe("29:18.0");
+    expect(recordMark(find("MAR", "M"))).toBe("2:13:47");
+    expect(recordMark(find("DEC", "M"))).toBe("7,356");
+    expect(recordMark(find("5000m", "F"))).toBe("15:52.60");
+    expect(recordMark(find("20kmW", "F"))).toBe("1:39:12");
+    expect(find("JT", "M")).toMatchObject({ athlete: "Rumesh Tharanga Pathirage", venue: "Roma (ITA)", date: "2026-06-04", year: 2026 });
+    expect(relayTeam(find("4x400m", "F").athlete)).toEqual({ name: "National Team", members: "Tharushi Karunarathna, Nadeesha Ramanayaka, Lakshima Mendis, Jayeshi Uththara" });
+  });
+
+  it("keeps the built-in list the same as reading the official rows", () => {
+    const { rows, errors } = parseRecordRows("100m\t9.96\tYupun Abeykoon\tLa Chaux-de-Fonds (SUI)\t03.07.2022\n5000m\t14:08.5\tK A Chandradasa\tColombo\t20.02.2004", "M");
+    expect(errors).toEqual([]);
+    for (const r of rows) expect(RECORDS.find((x) => x.event === r.event && x.gender === "M")).toEqual(r);
+  });
+
+  it("reads rows pasted from the records spreadsheet", () => {
+    expect(eventCode("Shot Putt")).toBe("SP");
+    expect(eventCode("20 KM Race Walk")).toBe("20kmW");
+    expect(eventCode("4x100m relay")).toBe("4x100m");
+    expect(eventCode("Long Jump")).toBe("LJ");
+    expect(eventCode("Skipping")).toBeNull();
+    expect(recordDate("03.07.2022")).toBe("2022-07-03");
+    expect(recordDate("31.02.2022")).toBeNull();
+    const { rows, errors } = parseRecordRows("Event\tPerformance\tName\nPole Vault\t5.20\tA Puvitharan\tDiyagama\t16.05.2026\nHigh Jump\t2,30\tU T Perera\tCanyon\t8.5.2021\nNope\t1\tX\tY\t01.01.2020", "M");
+    expect(rows.map((r) => [r.event, r.mark, r.date])).toEqual([["PV", 5200, "2026-05-16"], ["HJ", 2300, "2021-05-08"]]);
+    expect(errors).toEqual(["Line 4: Nope\t1\tX\tY\t01.01.2020 (unknown event)"]);
   });
 });

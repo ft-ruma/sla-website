@@ -40,17 +40,17 @@ function ProgressChart({ code, points, label, compact = false }: { code: string;
         );
       })}
       {points.length > 1 && <>
-        <path d={`${line} L${x(points.length - 1)},${H - B} L${x(0)},${H - B} Z`} fill="var(--color-brand)" fillOpacity={0.08} />
-        <path d={line} fill="none" stroke="var(--color-brand)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={`${line} L${x(points.length - 1)},${H - B} L${x(0)},${H - B} Z`} fill="var(--color-brand)" fillOpacity={0.08} className="draw-fade" />
+        <path d={line} pathLength={1} className="draw-line" fill="none" stroke="var(--color-brand)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
       </>}
       {points.map((p, i) => (
-        <g key={p.key}>
-          <circle cx={x(i)} cy={y(p.value)} r={p.pb ? 6.5 : 4.5} fill={p.pb ? "var(--color-gold)" : "var(--color-brand)"}
+        <g key={p.key} style={{ "--i": i / Math.max(1, points.length - 1) } as React.CSSProperties}>
+          <circle className="draw-dot" cx={x(i)} cy={y(p.value)} r={p.pb ? 6.5 : 4.5} fill={p.pb ? "var(--color-gold)" : "var(--color-brand)"}
             stroke={p.pb ? "var(--color-brand)" : "#fff"} strokeWidth={2}>
             <title>{[p.mark, p.year || null, p.competition].filter(Boolean).join(" · ")}</title>
           </circle>
           {(points.length - 1 - i) % every === 0 && <>
-            <text x={x(i)} y={y(p.value) - 12} textAnchor="middle" fontSize={12} fontWeight={700} fill="#1f2937">{p.mark}</text>
+            <text x={x(i)} y={y(p.value) - 12} textAnchor="middle" className="draw-fade" fontSize={12} fontWeight={700} fill="#1f2937">{p.mark}</text>
             <text x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#6b7080">{p.year || "—"}</text>
           </>}
         </g>
@@ -93,15 +93,30 @@ function ProgressCard({ lang, t, s, list }: { lang: Lang; t: Dict; s: EventSerie
 }
 
 /** One chart per event; throws and hurdles one per weight or height. `list` writes the past results under each chart. */
-export function EventProgress({ lang, t, d, list = false }: { lang: Lang; t: Dict; d: Dashboard; list?: boolean }) {
-  const series = eventSeries(d.events, d.marks);
-  if (!series.length) return <p className="py-10 text-center text-sm text-muted">{t.progNone}</p>;
+export function EventCharts({ lang, t, series, list = false }: { lang: Lang; t: Dict; series: EventSeries[]; list?: boolean }) {
   return (
-    <>
-      <p className="mt-1 text-sm text-muted">{t.progHint}</p>
-      <div className={`mt-4 grid items-start gap-4 ${series.length > 1 ? "md:grid-cols-2" : "max-w-2xl"} ${!list && series.length > 2 ? "2xl:grid-cols-3" : ""}`}>
-        {series.map((s) => <ProgressCard key={`${s.code}${s.spec ?? ""}`} lang={lang} t={t} s={s} list={list} />)}
-      </div>
-    </>
+    <div className={`grid items-start gap-4 ${series.length > 1 ? "md:max-lg:grid-cols-2 2xl:grid-cols-2" : ""}`}>
+      {series.map((s) => <ProgressCard key={`${s.code}${s.spec ?? ""}`} lang={lang} t={t} s={s} list={list} />)}
+    </div>
   );
+}
+
+/** Every event the member has something in, with what its tab shows. */
+export function eventItems(lang: Lang, t: Dict, d: Dashboard) {
+  const all = eventSeries(d.events, d.marks);
+  const waiting = d.marks.filter((m) => m.status === "pending");
+  const codes = [...new Set([
+    ...[...d.events].sort((a, b) => a.priority - b.priority).map((e) => e.code), ...all.map((s) => s.code), ...waiting.map((m) => m.event),
+  ])];
+  return codes.map((code) => {
+    const event = d.events.find((e) => e.code === code);
+    const series = all.filter((s) => s.code === code);
+    const main = series[0]?.points ?? [];
+    return {
+      code, event, series, label: eventLabel(lang, code),
+      mark: event?.pb ?? main[main.length - 1]?.mark ?? null,
+      spark: main.map((p) => (lowerIsBetter(code) ? -p.value : p.value)),
+      waiting: waiting.some((m) => m.event === code) ? t.dashStatusWaiting : undefined,
+    };
+  });
 }

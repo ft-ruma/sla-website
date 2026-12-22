@@ -1,8 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS, SAMPLE_CONTENT, type PageKey } from "@/content";
+import { COMPETITIONS, NEWS, PAGES, RANKINGS, RECORDS, RECORDS_AS_OF, SAMPLE_CONTENT, type PageKey } from "@/content";
 import type { InfoPage } from "@/content/pages";
-import type { Competition, Download, NationalRecord, NewsItem, RankingList, SiteSettings } from "@/content/types";
+import type { Competition, Download, NationalRecord, NewsItem, RankingList, RecordsInfo, SiteSettings } from "@/content/types";
 import { sql } from "./db";
 
 // The website's content. With a database, it comes from the CMS edited in
@@ -49,6 +49,12 @@ export async function getRankings(): Promise<RankingList[]> {
 
 export async function getRecords(): Promise<NationalRecord[]> {
   return docs<NationalRecord>("record", RECORDS);
+}
+
+/** "As at …": the day SLA last confirmed the records list. */
+export async function getRecordsInfo(): Promise<RecordsInfo> {
+  const items = await cached<RecordsInfo>("setting")();
+  return items?.find((i) => i.key === "records")?.doc ?? { asOf: RECORDS_AS_OF };
 }
 
 export async function getDownloads(): Promise<Download[]> {

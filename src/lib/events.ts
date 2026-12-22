@@ -8,6 +8,8 @@ export type AthleticsEvent = {
   measurement: Measurement;
   /** Wind gauge readings decide whether a mark is legal. */
   windAffected: boolean;
+  /** Kept for national records only: the registration portal has no such event. */
+  recordsOnly?: true;
 };
 
 const run = (m: number, extra?: { en: string; si: string; ta: string }): L10n => ({
@@ -32,6 +34,7 @@ export const EVENTS: AthleticsEvent[] = [
   { code: "400mH", name: run(400, HURDLES), measurement: "TIME", windAffected: false },
   { code: "3000mSC", name: { en: "3000m steeplechase", si: "මීටර් 3000 බාධක ධාවනය", ta: "3000 மீ தடைதாண்டல் ஓட்டம்" }, measurement: "TIME", windAffected: false },
   { code: "MAR", name: { en: "Marathon", si: "මැරතන්", ta: "மரதன்" }, measurement: "TIME", windAffected: false },
+  { code: "20kmW", name: { en: "20 km race walk", si: "කි.මී. 20 ඇවිදීම", ta: "20 கி.மீ. நடைப் போட்டி" }, measurement: "TIME", windAffected: false, recordsOnly: true },
   { code: "4x100m", name: { en: "4×100m relay", si: "4×100 සහාය දිවීම", ta: "4×100 மீ அஞ்சல் ஓட்டம்" }, measurement: "TIME", windAffected: false },
   { code: "4x400m", name: { en: "4×400m relay", si: "4×400 සහාය දිවීම", ta: "4×400 மீ அஞ்சல் ஓட்டம்" }, measurement: "TIME", windAffected: false },
   { code: "HJ", name: { en: "High jump", si: "උස පැනීම", ta: "உயரம் தாண்டுதல்" }, measurement: "HEIGHT", windAffected: false },
