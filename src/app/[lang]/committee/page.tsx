@@ -9,7 +9,9 @@ export async function generateMetadata({ params }: LangParams) {
   return pageMeta(lang, "/committee", t.committeeTitle, t.committeeIntro);
 }
 
-const nameIn = (m: CommitteeMember, lang: Lang) => (lang !== "en" && m.local?.[lang]) || m.name;
+const nameIn = (m: CommitteeMember, lang: Lang) => (lang !== "en" && m.local?.[lang]) || m.name || "";
+/** What the photo shows: the name, or the role while the name is to come. */
+const label = (m: CommitteeMember, lang: Lang) => nameIn(m, lang) || m.role[lang];
 
 // "Bimal Wijayasinghe" -> "BW", for members whose photo has not arrived yet
 const initials = (name: string) =>
@@ -19,10 +21,10 @@ function Portrait({ m, lang, sizes, priority }: { m: CommitteeMember; lang: Lang
   return (
     <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.25rem] bg-brand">
       {m.photo ? (
-        <Image src={m.photo} alt={nameIn(m, lang)} fill sizes={sizes} priority={priority}
+        <Image src={m.photo} alt={label(m, lang)} fill sizes={sizes} priority={priority}
           className="object-cover transition duration-500 group-hover:scale-[1.03]" />
       ) : (
-        <span aria-hidden className="display absolute inset-0 grid place-items-center text-5xl text-gold">{initials(m.name)}</span>
+        <span aria-hidden className="display absolute inset-0 grid place-items-center text-5xl text-gold">{initials(m.name ?? m.role.en)}</span>
       )}
     </div>
   );
@@ -48,10 +50,10 @@ export default async function CommitteePage({ params }: LangParams) {
         {rest.length > 0 && (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {rest.map((m) => (
-              <li key={m.name} className="group reveal">
+              <li key={m.photo ?? m.name ?? m.role.en} className="group reveal">
                 <Portrait m={m} lang={lang} sizes="(min-width: 1024px) 16rem, (min-width: 640px) 30vw, 45vw" />
-                <p className="mt-3 text-lg leading-snug font-bold text-ink">{nameIn(m, lang)}</p>
-                <p className="text-sm font-semibold text-muted">{m.role[lang]}</p>
+                {m.name && <p className="mt-3 text-lg leading-snug font-bold text-ink">{nameIn(m, lang)}</p>}
+                <p className={m.name ? "text-sm font-semibold text-muted" : "mt-3 text-lg leading-snug font-bold text-ink"}>{m.role[lang]}</p>
               </li>
             ))}
           </ul>
