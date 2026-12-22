@@ -55,8 +55,24 @@ export default async function Home({ params }: LangParams) {
   const [lead, ...rest] = news;
   const leaders = rankings.filter((r) => r.rows.length).slice(0, 6);
   // the headline records: the sprints and the field events people know, men and women
-  const records = ["100m", "400m", "JT"].flatMap((e) => (["M", "F"] as const).map((g) => allRecords.find((r) => r.category === "senior" && r.event === e && r.gender === g)))
-    .filter((r) => r !== undefined).slice(0, 5);
+  const records = ["100m", "400m", "LJ", "JT"].flatMap((e) => (["M", "F"] as const).map((g) => allRecords.find((r) => r.category === "senior" && r.event === e && r.gender === g)))
+    .filter((r) => r !== undefined);
+  const recordRows = (list: typeof records) => list.map((r) => ({ event: r.event, gender: r.gender, athlete: relayTeam(r.athlete).name, mark: recordMark(r), href: "/records" }));
+  const markList = (rows: { event: string; gender: "M" | "F"; athlete: string; mark: string; href: string }[], gendered = true) => (
+    <ul className="mb-8 divide-y divide-white/15 border-y border-white/15">
+      {rows.slice(0, 5).map((r) => (
+        <li key={`${r.event}-${r.gender}`} className="reveal">
+          <Link href={`/${lang}${r.href}`} className="mark-row group">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-white/70">{getEvent(r.event).name[lang]}{gendered && <> · {r.gender === "M" ? t.men : t.women}</>}</span>
+              <span className="mt-0.5 block text-lg leading-snug font-bold">{r.athlete}</span>
+            </span>
+            <span className="num shrink-0 text-4xl text-gold sm:text-5xl">{r.mark}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
   // editors can override the hero text in /admin/settings
   const hero = {
     kicker: settings.heroKicker?.[lang] || t.heroKicker,
@@ -184,31 +200,31 @@ export default async function Home({ params }: LangParams) {
         </section>
       )}
 
-      {/* The marks to beat: season leaders beside the national records */}
+      {/* The marks to beat: season leaders beside the national records, or, with no
+          season lists yet, the records alone: men beside women */}
       <section id="leaders" className="scroll-mt-[var(--header-h)] bg-night text-white">
-        <Container className="grid gap-x-16 gap-y-14 py-14 sm:py-20 lg:grid-cols-2">
-          {[
+        <Container className={`grid gap-x-16 py-14 sm:py-20 lg:grid-cols-2 ${leaders.length ? "gap-y-14" : "gap-y-10 sm:gap-y-14"}`}>
+          {leaders.length ? [
             { title: t.seasonLeaders, all: t.allRankings, href: "/rankings", rows: leaders.map((r) => ({ event: r.event, gender: r.gender, athlete: r.rows[0].athlete, mark: formatMark(r.event, r.rows[0].mark), href: `/rankings?event=${r.event}&gender=${r.gender}` })) },
-            { title: t.nationalRecords, all: t.allRecords, href: "/records", rows: records.map((r) => ({ event: r.event, gender: r.gender, athlete: relayTeam(r.athlete).name, mark: recordMark(r), href: "/records" })) },
+            { title: t.nationalRecords, all: t.allRecords, href: "/records", rows: recordRows(records.filter((r) => r.event !== "LJ").slice(0, 5)) },
           ].filter((b) => b.rows.length).map((b) => (
             <div key={b.href} className="flex flex-col">
               <h2 className="reveal display mb-4 text-[2rem] sm:text-4xl ta:text-[1.4rem] sm:ta:text-3xl">{b.title}</h2>
-              <ul className="mb-8 divide-y divide-white/15 border-y border-white/15">
-                {b.rows.slice(0, 5).map((r) => (
-                  <li key={`${r.event}-${r.gender}`} className="reveal">
-                    <Link href={`/${lang}${r.href}`} className="mark-row group">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-white/70">{getEvent(r.event).name[lang]} · {r.gender === "M" ? t.men : t.women}</span>
-                        <span className="mt-0.5 block text-lg leading-snug font-bold">{r.athlete}</span>
-                      </span>
-                      <span className="num shrink-0 text-4xl text-gold sm:text-5xl">{r.mark}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {markList(b.rows)}
               <ArrowLink href={`/${lang}${b.href}`} tone="dark" className="mt-auto items-start self-start">{b.all}</ArrowLink>
             </div>
-          ))}
+          )) : records.length > 0 && (
+            <>
+              <h2 className="reveal display -mb-6 text-[2rem] sm:-mb-8 sm:text-4xl lg:col-span-2 ta:text-[1.4rem] sm:ta:text-3xl">{t.nationalRecords}</h2>
+              {(["M", "F"] as const).map((g) => (
+                <div key={g} className="flex flex-col [&>ul]:mb-0">
+                  <p className="reveal mb-3 text-sm font-semibold tracking-wide text-gold uppercase">{g === "M" ? t.men : t.women}</p>
+                  {markList(recordRows(records.filter((r) => r.gender === g)), false)}
+                </div>
+              ))}
+              <ArrowLink href={`/${lang}/records`} tone="dark" className="-mt-4 items-start self-start sm:-mt-6 lg:col-span-2">{t.allRecords}</ArrowLink>
+            </>
+          )}
         </Container>
       </section>
 
