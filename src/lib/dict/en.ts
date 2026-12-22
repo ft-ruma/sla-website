@@ -160,6 +160,10 @@ export const en = {
   committeeTitle: "SLA committee",
   committeeIntro: "The elected committee of Sri Lanka Athletics, which runs the association under its constitution.",
   committeeMore: "The other {count} committee members will be added here soon.",
+  committeeOffice: "Office bearers",
+  committeeExco: "Executive committee",
+  committeeMembers: "Committee members",
+  committeeCount: "{count} members",
   // records
   recordsTitle: "National records",
   recordsIntro: "Records ratified by Sri Lanka Athletics.",

@@ -9,9 +9,24 @@ export type CommitteeMember = {
   local?: Partial<Record<"si" | "ta", string>>;
   role: L10n;
   photo?: string;
+  /** Overrides the section worked out from the role. */
+  group?: CommitteeGroup;
 };
 
 export const COMMITTEE_SIZE = 17;
+
+/** The sections of /committee, in page order. */
+export type CommitteeGroup = "lead" | "office" | "exco" | "member";
+
+/** Which section a member sits in, from the English role unless `group` says otherwise. */
+export function groupOf(m: CommitteeMember): CommitteeGroup {
+  if (m.group) return m.group;
+  const r = m.role.en.toLowerCase();
+  if (r === "president") return "lead";
+  if (r.includes("exco")) return "exco";
+  if (/vice president|secretary|treasurer|recorder/.test(r)) return "office";
+  return "member";
+}
 
 export const COMMITTEE: CommitteeMember[] = [
   {
