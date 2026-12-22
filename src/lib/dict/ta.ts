@@ -23,6 +23,7 @@ export const ta: Dict = {
   navDevelopment: "வளர்ச்சி",
   navAntiDoping: "ஊக்கமருந்து எதிர்ப்பு மற்றும் பாதுகாப்பு",
   navAbout: "SLA பற்றி",
+  navCommittee: "குழு",
   navDownloads: "பதிவிறக்கங்கள்",
   navPrivacy: "தனியுரிமை",
   navTerms: "விதிமுறைகள்",
@@ -150,6 +151,9 @@ export const ta: Dict = {
   competition: "போட்டி",
   noRanking: "இந்த நிகழ்ச்சிக்கு இன்னும் பட்டியல் இல்லை.",
 
+  committeeTitle: "SLA குழு",
+  committeeIntro: "இலங்கை மெய்வல்லுநர் சங்கத்தை அதன் யாப்பின் கீழ் நடத்தும் தெரிவு செய்யப்பட்ட குழு.",
+  committeeMore: "மீதமுள்ள {count} குழு உறுப்பினர்கள் விரைவில் இங்கு சேர்க்கப்படுவார்கள்.",
   recordsTitle: "தேசிய சாதனைகள்",
   recordsIntro: "இலங்கை மெய்வல்லுநர் சங்கம் அங்கீகரித்த சாதனைகள்.",
   recordsAsOf: "{date} நிலவரப்படி",

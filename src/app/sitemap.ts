@@ -3,7 +3,7 @@ import { getCompetitions, getNews } from "@/lib/cms";
 import { LANGS } from "@/lib/langs";
 import { SITE_URL } from "@/lib/portal";
 
-const STATIC = ["", "/news", "/calendar", "/results", "/rankings", "/records", "/athletes", "/clubs", "/coaches",
+const STATIC = ["", "/news", "/calendar", "/results", "/rankings", "/records", "/committee", "/athletes", "/clubs", "/coaches",
   "/development", "/anti-doping", "/about", "/downloads", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

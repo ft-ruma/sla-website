@@ -22,6 +22,7 @@ export const en = {
   navDevelopment: "Development",
   navAntiDoping: "Anti-doping and safeguarding",
   navAbout: "About SLA",
+  navCommittee: "Committee",
   navDownloads: "Downloads",
   navPrivacy: "Privacy",
   navTerms: "Terms",
@@ -155,6 +156,10 @@ export const en = {
   competition: "Competition",
   noRanking: "There is no list for this event yet.",
 
+  // committee
+  committeeTitle: "SLA committee",
+  committeeIntro: "The elected committee of Sri Lanka Athletics, which runs the association under its constitution.",
+  committeeMore: "The other {count} committee members will be added here soon.",
   // records
   recordsTitle: "National records",
   recordsIntro: "Records ratified by Sri Lanka Athletics.",

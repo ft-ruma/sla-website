@@ -23,6 +23,7 @@ export const si: Dict = {
   navDevelopment: "සංවර්ධනය",
   navAntiDoping: "උත්තේජක විරෝධී සහ ආරක්ෂණය",
   navAbout: "SLA ගැන",
+  navCommittee: "කමිටුව",
   navDownloads: "බාගැනීම්",
   navPrivacy: "රහස්‍යතාව",
   navTerms: "නියම",
@@ -150,6 +151,9 @@ export const si: Dict = {
   competition: "තරඟය",
   noRanking: "මෙම ඉසව්ව සඳහා තවම ලැයිස්තුවක් නැත.",
 
+  committeeTitle: "SLA කමිටුව",
+  committeeIntro: "ශ්‍රී ලංකා මලල ක්‍රීඩා සංගමයේ ව්‍යවස්ථාව යටතේ සංගමය පාලනය කරන තේරී පත් වූ කමිටුව.",
+  committeeMore: "ඉතිරි කමිටු සාමාජිකයින් {count} දෙනා ඉක්මනින් මෙහි එක් කෙරේ.",
   recordsTitle: "ජාතික වාර්තා",
   recordsIntro: "ශ්‍රී ලංකා මලල ක්‍රීඩා සංගමය අනුමත කළ වාර්තා.",
   recordsAsOf: "{date} දිනට",
