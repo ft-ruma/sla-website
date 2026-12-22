@@ -64,4 +64,9 @@ export const COMMITTEE: CommitteeMember[] = [
     role: { en: "EXCO Member", si: "විධායක කමිටු සාමාජික", ta: "நிறைவேற்றுக் குழு உறுப்பினர்" },
     photo: "/media/committee/exco-velupillai-easparan.webp",
   },
+  {
+    name: "Group Captain P.A.P Priyadarshana",
+    role: { en: "EXCO Member", si: "විධායක කමිටු සාමාජික", ta: "நிறைவேற்றுக் குழு உறுப்பினர்" },
+    photo: "/media/committee/exco-pap-priyadarshana.webp",
+  },
 ];
