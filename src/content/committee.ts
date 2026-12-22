@@ -20,11 +20,18 @@ export const COMMITTEE: CommitteeMember[] = [
     photo: "/media/committee/president-bimal-wijayasinghe.webp",
   },
   {
+    name: "P. Chaminda Perera",
     role: { en: "Vice President", si: "උප සභාපති", ta: "துணைத் தலைவர்" },
-    photo: "/media/committee/vice-president-1.webp",
+    photo: "/media/committee/vice-president-chaminda-perera.webp",
   },
   {
+    name: "Sugath Galagamage",
     role: { en: "Vice President", si: "උප සභාපති", ta: "துணைத் தலைவர்" },
-    photo: "/media/committee/vice-president-2.webp",
+    photo: "/media/committee/vice-president-sugath-galagamage.webp",
+  },
+  {
+    name: "Alloy Wickramasinghe",
+    role: { en: "Secretary General (Acting)", si: "මහ ලේකම් (වැඩබලන)", ta: "பொதுச் செயலாளர் (பதில்)" },
+    photo: "/media/committee/secretary-general-alloy-wickramasinghe.webp",
   },
 ];
