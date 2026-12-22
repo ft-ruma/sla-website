@@ -34,4 +34,9 @@ export const COMMITTEE: CommitteeMember[] = [
     role: { en: "Secretary General (Acting)", si: "මහ ලේකම් (වැඩබලන)", ta: "பொதுச் செயலாளர் (பதில்)" },
     photo: "/media/committee/secretary-general-alloy-wickramasinghe.webp",
   },
+  {
+    name: "K.G Rasika Nilanganee",
+    role: { en: "Treasurer", si: "භාණ්ඩාගාරික", ta: "பொருளாளர்" },
+    photo: "/media/committee/treasurer-rasika-nilanganee.webp",
+  },
 ];
