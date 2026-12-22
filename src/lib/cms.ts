@@ -35,6 +35,17 @@ const docs = async <T>(kind: CmsKind, fallback: T[]) => {
   return items === null ? fallback : items.map((i) => i.doc);
 };
 
+/**
+ * Records and season lists: the sample rows that scripts/cms-bootstrap.mts
+ * copied in when the CMS was set up (updated_by "bootstrap") are never shown.
+ * With no real records in the CMS, the official list in src/content is shown.
+ */
+const official = async <T>(kind: "record" | "ranking", fallback: T[]) => {
+  const items = await cached<T>(kind)();
+  const real = (items ?? []).filter((i) => i.updated_by !== "bootstrap").map((i) => i.doc);
+  return real.length ? real : fallback;
+};
+
 export async function getNews(): Promise<NewsItem[]> {
   return (await docs<NewsItem>("news", NEWS)).sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -44,11 +55,11 @@ export async function getCompetitions(): Promise<Competition[]> {
 }
 
 export async function getRankings(): Promise<RankingList[]> {
-  return docs<RankingList>("ranking", RANKINGS);
+  return official<RankingList>("ranking", RANKINGS);
 }
 
 export async function getRecords(): Promise<NationalRecord[]> {
-  return docs<NationalRecord>("record", RECORDS);
+  return official<NationalRecord>("record", RECORDS);
 }
 
 /** "As at …": the day SLA last confirmed the records list. */

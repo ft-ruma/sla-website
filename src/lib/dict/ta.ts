@@ -16,7 +16,7 @@ export const ta: Dict = {
   navCalendar: "நாட்காட்டி",
   navResults: "முடிவுகள்",
   navRankings: "தரவரிசைகள்",
-  navRecords: "சாதனைகள்",
+  navRecords: "தேசிய சாதனைகள்",
   navAthletes: "வீரர்கள்",
   navClubs: "கழகங்கள்",
   navCoaches: "பயிற்றுநர்கள்",

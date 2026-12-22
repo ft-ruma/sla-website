@@ -15,7 +15,7 @@ export const en = {
   navCalendar: "Calendar",
   navResults: "Results",
   navRankings: "Rankings",
-  navRecords: "Records",
+  navRecords: "National records",
   navAthletes: "Athletes",
   navClubs: "Clubs",
   navCoaches: "Coaches",

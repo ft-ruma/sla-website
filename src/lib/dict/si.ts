@@ -16,7 +16,7 @@ export const si: Dict = {
   navCalendar: "දින දර්ශනය",
   navResults: "ප්‍රතිඵල",
   navRankings: "ශ්‍රේණිගත කිරීම්",
-  navRecords: "වාර්තා",
+  navRecords: "ජාතික වාර්තා",
   navAthletes: "ක්‍රීඩකයින්",
   navClubs: "සමාජ",
   navCoaches: "පුහුණුකරුවන්",
