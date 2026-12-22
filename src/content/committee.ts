@@ -74,4 +74,9 @@ export const COMMITTEE: CommitteeMember[] = [
     role: { en: "Recorder", si: "වාර්තා සටහන්කරු", ta: "பதிவாளர்" },
     photo: "/media/committee/recorder-smab-samarakoon.webp",
   },
+  {
+    name: "Neville Rodrigo",
+    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
+    photo: "/media/committee/member-neville-rodrigo.webp",
+  },
 ];
