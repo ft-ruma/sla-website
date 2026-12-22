@@ -39,4 +39,14 @@ export const COMMITTEE: CommitteeMember[] = [
     role: { en: "Treasurer", si: "භාණ්ඩාගාරික", ta: "பொருளாளர்" },
     photo: "/media/committee/treasurer-rasika-nilanganee.webp",
   },
+  {
+    name: "Geetha Pathiranawasam",
+    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
+    photo: "/media/committee/member-geetha-pathiranawasam.webp",
+  },
+  {
+    name: "P.K.Aluwihare",
+    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
+    photo: "/media/committee/member-pk-aluwihare.webp",
+  },
 ];
