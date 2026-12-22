@@ -16,6 +16,6 @@ export const COMMITTEE: CommitteeMember[] = [
   {
     name: "Bimal Wijayasinghe",
     role: { en: "President", si: "සභාපති", ta: "தலைவர்" },
-    photo: "/media/committee/bimal-wijayasinghe.webp",
+    photo: "/media/committee/president-bimal-wijayasinghe.webp",
   },
 ];
