@@ -28,7 +28,7 @@ npm start
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public address of this website, used in the sitemap and share links. |
-| `NEXT_PUBLIC_PORTAL_URL` | Address of the registration portal. All "Register" buttons go there. |
+| `PORTAL_ORIGIN` | Where the registration portal runs (default https://sla.ascendit.dev). The website serves it at `/form` (`/form/athletes`, `/form/coaches`); all "Register" buttons go there. |
 | `WEB_DATABASE_URL` | Read-only connection to the registry database. Optional. |
 | `MEMBER_AUTH_SECRET` | Random secret of 32+ characters. Turns on member sign-in. |
 | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Send the 6-digit codes through Mailjet. In development the code is printed in the server console instead. |

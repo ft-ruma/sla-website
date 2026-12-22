@@ -16,6 +16,12 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+// The registration portal is its own app (repo ft-ruma/SLA). The website
+// serves it at /form (Next.js multi-zones): the portal is built with
+// basePath "/form" and every /form address is forwarded to it, so visitors
+// stay on this site. Its pages carry their own security headers.
+const PORTAL_ORIGIN = (process.env.PORTAL_ORIGIN || "https://sla.ascendit.dev").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   // The website is its own project even while it sits inside the registry repo.
   outputFileTracingRoot: path.resolve(import.meta.dirname),
@@ -23,10 +29,21 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // editors upload photos (5 MB) and PDFs (15 MB) through server actions in /admin
   experimental: { serverActions: { bodySizeLimit: "16mb" } },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/form", destination: `${PORTAL_ORIGIN}/form` },
+        { source: "/form/:path*", destination: `${PORTAL_ORIGIN}/form/:path*` },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {
-        source: "/:path*",
+        // everything except /form, which is the portal's
+        source: "/((?!form(?:/|$)).*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Frame-Options", value: "DENY" },

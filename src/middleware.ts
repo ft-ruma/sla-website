@@ -26,5 +26,5 @@ function pickLang(req: NextRequest): Lang {
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|admin|brand|icon.png|apple-icon.png|favicon.ico|robots.txt|sitemap.xml).*)"],
+  matcher: ["/((?!_next|api|admin|form|brand|icon.png|apple-icon.png|favicon.ico|robots.txt|sitemap.xml).*)"],
 };
