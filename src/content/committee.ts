@@ -55,6 +55,11 @@ export const COMMITTEE: CommitteeMember[] = [
     photo: "/media/committee/treasurer-rasika-nilanganee.webp",
   },
   {
+    name: "M.K.W.S.De Silva",
+    role: { en: "Assistant Treasurer", si: "සහකාර භාණ්ඩාගාරික", ta: "உதவிப் பொருளாளர்" },
+    photo: "/media/committee/assistant-treasurer-mkws-de-silva.webp",
+  },
+  {
     name: "Geetha Pathiranawasam",
     role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
     photo: "/media/committee/member-geetha-pathiranawasam.webp",
