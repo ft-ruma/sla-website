@@ -4,23 +4,32 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql } from "./db";
 import { derive, encodePassword } from "./password";
+import { twoFactorKeySet } from "./totp";
 
 // Sign-in for website editors (/admin). Separate from member sign-in and from
 // the registration portal's staff. Sessions last 12 hours, are random tokens
-// in an HttpOnly cookie, and are stored only as HMACs (db/cms.sql).
+// in an HttpOnly cookie, and are stored only as HMACs (db/cms.sql). After the
+// password every editor passes two-step sign-in (/admin/two-factor); until
+// then the database refuses the session for everything else.
 
 const PRODUCTION = process.env.NODE_ENV === "production";
 const COOKIE = PRODUCTION ? "__Host-sla_cms" : "sla_cms";
 const SESSION_SECONDS = 12 * 60 * 60;
 
-export type Editor = { id: string; email: string; display_name: string; role: "owner" | "editor"; must_change_password: boolean };
+export type Editor = {
+  id: string; email: string; display_name: string; role: "owner" | "editor"; must_change_password: boolean;
+  /** Two-step sign-in is set up for the account. */
+  totp_enabled: boolean;
+  /** This session has passed the second step. */
+  mfa_ok: boolean;
+};
 
 function secret() {
   const value = process.env.CMS_SECRET || process.env.MEMBER_AUTH_SECRET;
   return value && value.length >= 32 ? value : null;
 }
 
-export const cmsAvailable = () => sql !== null && secret() !== null;
+export const cmsAvailable = () => sql !== null && secret() !== null && twoFactorKeySet();
 
 const hmac = (token: string) => createHmac("sha256", secret()!).update(`cms-session\n${token}`).digest("hex");
 
@@ -37,10 +46,17 @@ export async function currentEditor(): Promise<Editor | null> {
   return row ?? null;
 }
 
-/** The signed-in editor, or off to the sign-in page. New accounts must set a password first. */
+/** Where an editor goes once signed in: a new account chooses its own password first. */
+export const editorHome = (editor: Editor) => (editor.must_change_password ? "/admin/account?first=1" : "/admin");
+
+/**
+ * The signed-in editor, or off to the sign-in page. The second step comes
+ * first, then new accounts must set a password.
+ */
 export async function requireEditor(opts: { owner?: boolean; allowPasswordChange?: boolean } = {}) {
   const editor = await currentEditor();
   if (!editor) redirect("/admin/login");
+  if (!editor.mfa_ok) redirect("/admin/two-factor");
   if (editor.must_change_password && !opts.allowPasswordChange) redirect("/admin/account?first=1");
   if (opts.owner && editor.role !== "owner") redirect("/admin");
   return { editor, hash: (await tokenHash())! };

@@ -65,7 +65,8 @@ export async function login(form: FormData) {
   const ok = await signIn(field(form, "email", 254).toLowerCase(), String(form.get("password") ?? "").slice(0, 200))
     .catch(() => false);
   if (!ok) redirect("/admin/login?error=1");
-  redirect("/admin");
+  // every editor passes two-step sign-in next
+  redirect("/admin/two-factor");
 }
 
 export async function logout() {
@@ -369,6 +370,10 @@ export async function updateEditor(form: FormData) {
   const op = field(form, "op");
   const password = String(form.get("password") ?? "");
   if (op === "reset" && password.length < 12) back("/admin/editors", "passwordLength");
+  if (op === "reset2fa") {
+    const r = await cms.resetEditorTwoFactor(id);
+    back("/admin/editors", r === "ok" ? "twoFactorReset" : r === "self" ? "twoFactorSelf" : "failed");
+  }
   const r = await cms.updateEditor(id, {
     ...(op === "deactivate" ? { active: false } : op === "activate" ? { active: true } : {}),
     ...(op === "owner" ? { role: "owner" } : op === "editor" ? { role: "editor" } : {}),

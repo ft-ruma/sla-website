@@ -47,6 +47,7 @@ export default async function Editors({ searchParams }: { searchParams: Promise<
                 <span className="block text-xs text-muted">
                   {e.email} · {e.role} · {e.active ? "active" : "deactivated"}
                   {e.must_change_password ? " · must set a password" : ""}
+                  {e.totp_enabled ? " · two-step sign-in on" : " · two-step sign-in not set up yet"}
                   {e.last_login_at ? ` · last sign-in ${new Date(e.last_login_at).toLocaleDateString("en-GB")}` : ""}
                 </span>
               </span>
@@ -62,6 +63,7 @@ export default async function Editors({ searchParams }: { searchParams: Promise<
                       className="h-8 w-48 border border-black/15 px-2 font-mono text-xs" />
                     <button className={SMALL}>Reset</button>
                   </form>
+                  {e.totp_enabled && op(e.id, "reset2fa", "Reset two-step sign-in")}
                 </span>
               )}
             </li>

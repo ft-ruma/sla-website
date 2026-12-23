@@ -120,18 +120,29 @@ Apply `db/rankings.sql` as the database owner, each time after `db/member_dashbo
 Website editors manage the public content at `/admin`, in English: news (with cover photos), competitions with their results and PDF circulars, ranking lists, national records, the information pages (About, Development, Anti-doping, Downloads, Privacy, Terms), the PDFs on the Downloads page, and site settings (the sample-content banner and the home-page hero text). Saving refreshes the public pages straight away.
 
 - **Accounts.** Editors have their own accounts, separate from members and from the registration portal's staff; they cannot see the register. Owners add editors with a temporary password, change roles, deactivate accounts and reset passwords. New and reset accounts must choose their own password (12+ characters) before doing anything else. Ten wrong passwords in an hour lock an email for the rest of the hour; sessions last 12 hours.
+- **Two-step sign-in.** After the password, every editor enters a six-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others). The first sign-in sets it up: scan a QR code (or type the key), enter a code, and keep the ten one-time recovery codes, shown once. Until a session has passed this step the database refuses it for everything except the step itself. Each code works once; 10 wrong codes in 15 minutes stop the step for the rest of that time. Keys are stored sealed with `CMS_2FA_KEY` (AES-256-GCM), recovery codes as keyed hashes. Your account shows the codes left and makes new ones; owners can reset another editor's two-step sign-in (a lost phone), which signs them out.
+- **An owner who lost both their phone and their recovery codes:** another owner can reset it from Editors. If there is none, run this as the database owner (Neon SQL editor), with their email; they set it up again at their next sign-in:
+
+  ```sql
+  UPDATE web_cms.editor SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL, totp_last_step = NULL
+  WHERE email = 'owner@example.org';
+  DELETE FROM web_cms.recovery_code WHERE editor_id = (SELECT id FROM web_cms.editor WHERE email = 'owner@example.org');
+  DELETE FROM web_cms.session WHERE editor_id = (SELECT id FROM web_cms.editor WHERE email = 'owner@example.org');
+  ```
 - **Results and rankings** are typed or pasted one athlete per line: `athlete, club, mark, wind` (rankings add `date, competition`), with tabs from a spreadsheet also accepted. Marks are written as people write them (10.21, 1:52.30, 7.68, 5400); lines that cannot be read are listed back and left out. Ranking lists are sorted best first automatically.
 - **Languages.** Every text has English, Sinhala and Tamil fields. An empty Sinhala or Tamil field uses the English text, and the form shows such fields as empty with "Uses the English text", so missing translations are easy to spot.
 - **Uploads.** Photos (JPG, PNG, WebP, up to 5 MB) and PDFs (up to 15 MB) are stored in the database and served at `/api/cms/file/<id>`. The file type is checked from its contents, not its name. Uploaded files are public website material.
-- **Audit.** Sign-ins, every save, delete, upload and account change are logged; the dashboard shows the latest.
+- **Audit.** Sign-ins, two-step sign-in (set-up, passes, wrong codes, recovery codes used, resets), every save, delete, upload and account change are logged; the dashboard shows the latest.
 
 Setting it up:
 
 1. Apply `db/cms.sql` as the database owner (after `db/member_auth.sql`).
-2. Set `CMS_SECRET` (32+ characters) in the website's environment; `WEB_DATABASE_URL` stays the `web_reader` login, which can only call the CMS functions.
+2. Set `CMS_SECRET` and `CMS_2FA_KEY` (each 32+ random characters, e.g. `openssl rand -base64 48`) in the website's environment; `WEB_DATABASE_URL` stays the `web_reader` login, which can only call the CMS functions. Keep `CMS_2FA_KEY` once set: changing it means every editor sets up two-step sign-in again (an owner resets them, or run the SQL above).
 3. From `website/`, run `CMS_OWNER_EMAIL=you@athletics.lk CMS_DATABASE_URL=<owner connection> npm run cms:bootstrap`. It creates the first owner (temporary password written to `.env.local` as `CMS_OWNER_PASSWORD`, never printed) and copies the built-in content from `src/content` into the CMS, so the site looks the same until editors change it. Running it again changes nothing that already exists.
 
 Without a database, or before `db/cms.sql` is applied, the website shows the built-in content from `src/content` as before.
+
+Tests: `npm test`. The database tests of two-step sign-in run when `CMS_TEST_DATABASE_URL` names a throwaway Postgres database whose name ends in `_test` (they drop and recreate its `web` and `web_cms` schemas), e.g. `CMS_TEST_DATABASE_URL=postgres://postgres@localhost:5432/cms_test npm test`.
 
 ## Content
 

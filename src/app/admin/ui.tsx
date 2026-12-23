@@ -23,6 +23,8 @@ const MESSAGES: Record<string, [string, boolean]> = {
   editorExists: ["An editor with that email already exists.", false],
   editorUpdated: ["Editor updated.", true],
   editorSelf: ["You cannot remove your own owner role or deactivate yourself.", false],
+  twoFactorReset: ["Two-step sign-in reset. They were signed out and set it up again at their next sign-in.", true],
+  twoFactorSelf: ["You cannot reset your own two-step sign-in here. Use a recovery code, or ask another owner.", false],
 };
 
 export function Flash({ msg, err }: { msg?: string; err?: string }) {

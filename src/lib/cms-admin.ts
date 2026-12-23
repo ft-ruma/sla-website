@@ -73,7 +73,7 @@ export async function recentChanges(limit = 30): Promise<AuditRow[]> {
 
 export type EditorRow = {
   id: string; email: string; display_name: string; role: "owner" | "editor"; active: boolean;
-  must_change_password: boolean; last_login_at: Date | null;
+  must_change_password: boolean; last_login_at: Date | null; totp_enabled: boolean;
 };
 
 export async function listEditors(): Promise<EditorRow[]> {
@@ -84,6 +84,13 @@ export async function listEditors(): Promise<EditorRow[]> {
 export async function createEditor(email: string, name: string, role: string, passwordHash: string) {
   const { hash, db } = await session();
   const [row] = await db<{ r: string }[]>`SELECT web.cms_editor_create(${hash}, ${email}, ${name}, ${role}, ${passwordHash}) AS r`;
+  return row?.r ?? "failed";
+}
+
+/** Clears another editor's two-step sign-in (a lost phone); they set it up again at next sign-in. */
+export async function resetEditorTwoFactor(id: string) {
+  const { hash, db } = await session();
+  const [row] = await db<{ r: string }[]>`SELECT web.cms_editor_reset_2fa(${hash}, ${id}::uuid) AS r`;
   return row?.r ?? "failed";
 }
 

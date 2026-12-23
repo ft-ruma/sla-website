@@ -23,7 +23,8 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
         </div>
         {!cmsAvailable() ? (
           <p className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-            The admin needs WEB_DATABASE_URL and a CMS_SECRET (or MEMBER_AUTH_SECRET) of 32+ characters. See the website README.
+            The admin needs WEB_DATABASE_URL, a CMS_SECRET (or MEMBER_AUTH_SECRET) of 32+ characters and a CMS_2FA_KEY of
+            32+ characters. See the website README.
           </p>
         ) : (
           <form action={login} className="mt-6 flex flex-col gap-4">
