@@ -60,24 +60,24 @@ export const COMMITTEE: CommitteeMember[] = [
     photo: "/media/committee/assistant-treasurer-mkws-de-silva.webp",
   },
   {
-    name: "Geetha Pathiranawasam",
-    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
-    photo: "/media/committee/member-geetha-pathiranawasam.webp",
-  },
-  {
     name: "P.K.Aluwihare",
     role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
     photo: "/media/committee/member-pk-aluwihare.webp",
   },
   {
-    name: "Prasan Asiri Manawadu",
+    name: "Neville Rodrigo",
     role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
-    photo: "/media/committee/member-prasan-asiri-manawadu.webp",
+    photo: "/media/committee/member-neville-rodrigo.webp",
   },
   {
     name: "Tenisan Siriwarnasigha",
     role: { en: "EXCO Member", si: "විධායක කමිටු සාමාජික", ta: "நிறைவேற்றுக் குழு உறுப்பினர்" },
     photo: "/media/committee/exco-tenisan-siriwarnasigha.webp",
+  },
+  {
+    name: "Geetha Pathiranawasam",
+    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
+    photo: "/media/committee/member-geetha-pathiranawasam.webp",
   },
   {
     name: "Velupillai Easparan",
@@ -90,13 +90,13 @@ export const COMMITTEE: CommitteeMember[] = [
     photo: "/media/committee/exco-pap-priyadarshana.webp",
   },
   {
+    name: "Prasan Asiri Manawadu",
+    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
+    photo: "/media/committee/member-prasan-asiri-manawadu.webp",
+  },
+  {
     name: "SMAB Samarakoon",
     role: { en: "Recorder", si: "වාර්තා සටහන්කරු", ta: "பதிவாளர்" },
     photo: "/media/committee/recorder-smab-samarakoon.webp",
-  },
-  {
-    name: "Neville Rodrigo",
-    role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
-    photo: "/media/committee/member-neville-rodrigo.webp",
   },
 ];
