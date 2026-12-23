@@ -24,7 +24,7 @@ export function groupOf(m: CommitteeMember): CommitteeGroup {
   const r = m.role.en.toLowerCase();
   if (r === "president") return "lead";
   if (r.includes("exco")) return "exco";
-  if (/vice president|secretary|treasurer|recorder/.test(r)) return "office";
+  if (/vice president|secretary|treasurer/.test(r)) return "office";
   return "member";
 }
 
