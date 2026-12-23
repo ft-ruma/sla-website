@@ -32,6 +32,19 @@ npm start
 | `WEB_DATABASE_URL` | Read-only connection to the registry database. Optional. |
 | `MEMBER_AUTH_SECRET` | Random secret of 32+ characters. Turns on member sign-in. |
 | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Send the 6-digit codes through Mailjet. In development the code is printed in the server console instead. |
+
+### Moving to srilankaathletics.lk
+
+The portal already accepts staff actions from `srilankaathletics.lk` and
+`www.srilankaathletics.lk` (as well as `slaweb.ascendit.dev`). At the switch:
+
+1. Add both domains to this Vercel project.
+2. Website: set `NEXT_PUBLIC_SITE_URL=https://srilankaathletics.lk` and a
+   `MAIL_FROM_EMAIL` on a sender domain verified in Mailjet.
+3. Portal: set `NEXT_PUBLIC_FORM_SITE_ORIGIN=https://srilankaathletics.lk`, so
+   old sla.ascendit.dev links and QR codes redirect to the new domain.
+4. Cloudflare Turnstile: add both domains to the widget's hostnames.
+5. Redeploy both projects.
 | `MEMBER_AUTH_MOCK` | Development only: `1` tries sign-in with fictional records and no database. |
 
 All of them are optional for local work. Without `WEB_DATABASE_URL`, the club directory and the athlete lookup say "not connected" and the rest of the site works normally.
