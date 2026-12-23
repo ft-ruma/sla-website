@@ -60,6 +60,12 @@ export const COMMITTEE: CommitteeMember[] = [
     photo: "/media/committee/assistant-treasurer-mkws-de-silva.webp",
   },
   {
+    name: "SMAB Samarakoon",
+    role: { en: "Recorder", si: "වාර්තා සටහන්කරු", ta: "பதிவாளர்" },
+    group: "office",
+    photo: "/media/committee/recorder-smab-samarakoon.webp",
+  },
+  {
     name: "P.K.Aluwihare",
     role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
     photo: "/media/committee/member-pk-aluwihare.webp",
@@ -93,10 +99,5 @@ export const COMMITTEE: CommitteeMember[] = [
     name: "Prasan Asiri Manawadu",
     role: { en: "Committee Member", si: "කමිටු සාමාජික", ta: "குழு உறுப்பினர்" },
     photo: "/media/committee/member-prasan-asiri-manawadu.webp",
-  },
-  {
-    name: "SMAB Samarakoon",
-    role: { en: "Recorder", si: "වාර්තා සටහන්කරු", ta: "பதிவாளர்" },
-    photo: "/media/committee/recorder-smab-samarakoon.webp",
   },
 ];
