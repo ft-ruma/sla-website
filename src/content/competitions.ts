@@ -1,6 +1,7 @@
 import type { Competition } from "./types";
 
-// Official SLA Competition Calendar 2027 (published 01 Dec 2026).
+// Official SLA Competition Calendar 2027 (published 14 December 2026; to be
+// reviewed on 1 January 2027).
 export const COMPETITIONS: Competition[] = [
   {
     id: "national-cross-country-2027",
@@ -10,8 +11,8 @@ export const COMPETITIONS: Competition[] = [
       ta: "தேசிய குறுக்குவெளி ஓட்ட சாம்பியன்ஷிப்",
     },
     category: "road",
-    venue: "TBC",
-    district: "Colombo",
+    venue: "Hambantota",
+    district: "Hambantota",
     start: "2027-01-10",
     end: "2027-01-10",
   },
@@ -23,8 +24,8 @@ export const COMPETITIONS: Competition[] = [
       ta: "தேசிய அரை மரத்தான் நடை சாம்பியன்ஷிப்",
     },
     category: "road",
-    venue: "TBC",
-    district: "Colombo",
+    venue: "Galle",
+    district: "Galle",
     start: "2027-02-07",
     end: "2027-02-07",
   },
@@ -66,6 +67,19 @@ export const COMPETITIONS: Competition[] = [
     district: "Japan",
     start: "2027-03-21",
     end: "2027-03-21",
+  },
+  {
+    id: "indian-open-race-walking-2027",
+    name: {
+      en: "Indian Open Race Walking Championships",
+      si: "ඉන්දියානු විවෘත ඇවිදීමේ ශූරතාවලිය",
+      ta: "இந்திய ஓபன் நடை சாம்பியன்ஷிப்",
+    },
+    category: "road",
+    venue: "Chandigarh",
+    district: "India",
+    start: "2027-04-02",
+    end: "2027-04-03",
   },
   {
     id: "final-selection-trials-asian-championships-2027",
@@ -133,6 +147,19 @@ export const COMPETITIONS: Competition[] = [
     end: "2027-05-09",
   },
   {
+    id: "seiko-golden-grand-prix-2027",
+    name: {
+      en: "SEIKO Golden Grand Prix",
+      si: "සීකෝ ගෝල්ඩන් ග්‍රෑන්ඩ් ප්‍රික්ස්",
+      ta: "சீகோ கோல்டன் கிராண்ட் பிரிக்ஸ்",
+    },
+    category: "national",
+    venue: "Tokyo",
+    district: "Japan",
+    start: "2027-05-16",
+    end: "2027-05-16",
+  },
+  {
     id: "asian-athletics-championships-2027",
     name: {
       en: "27th Asian Athletics Championships",
@@ -157,6 +184,19 @@ export const COMPETITIONS: Competition[] = [
     district: "Korea",
     start: "2027-06-12",
     end: "2027-06-12",
+  },
+  {
+    id: "korea-athletics-open-2027",
+    name: {
+      en: "Korea Athletics Open",
+      si: "කොරියානු මලල ක්‍රීඩා විවෘත තරගාවලිය",
+      ta: "கொரிய தடகள ஓபன்",
+    },
+    category: "national",
+    venue: "Yecheon",
+    district: "Korea",
+    start: "2027-06-19",
+    end: "2027-06-20",
   },
   {
     id: "junior-national-championships-2027",
