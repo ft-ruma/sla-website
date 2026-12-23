@@ -51,7 +51,6 @@ export default async function CommitteePage({ params }: LangParams) {
   const sections = [
     { id: "office-bearers", title: t.committeeOffice, members: inGroup("office") },
     { id: "executive-committee", title: t.committeeExco, members: inGroup("exco") },
-    { id: "committee-members", title: t.committeeMembers, members: inGroup("member") },
   ].filter((s) => s.members.length > 0);
   const missing = COMMITTEE_SIZE - COMMITTEE.length;
 

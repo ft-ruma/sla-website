@@ -16,16 +16,16 @@ export type CommitteeMember = {
 export const COMMITTEE_SIZE = 17;
 
 /** The sections of /committee, in page order. */
-export type CommitteeGroup = "lead" | "office" | "exco" | "member";
+export type CommitteeGroup = "lead" | "office" | "exco";
 
 /** Which section a member sits in, from the English role unless `group` says otherwise. */
 export function groupOf(m: CommitteeMember): CommitteeGroup {
   if (m.group) return m.group;
   const r = m.role.en.toLowerCase();
   if (r === "president") return "lead";
-  if (r.includes("exco")) return "exco";
   if (/vice president|secretary|treasurer/.test(r)) return "office";
-  return "member";
+  // SLA has no separate "committee members": everyone else is on the executive committee
+  return "exco";
 }
 
 export const COMMITTEE: CommitteeMember[] = [
