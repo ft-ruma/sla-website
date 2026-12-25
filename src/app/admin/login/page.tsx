@@ -1,7 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { cmsAvailable, currentEditor } from "@/lib/cms-auth";
+import { cmsAvailable, cmsMissing, currentEditor } from "@/lib/cms-auth";
 import { login } from "../actions";
 import { INPUT, LABEL } from "../ui";
 
@@ -25,6 +25,9 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
           <p className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
             The admin needs WEB_DATABASE_URL, a CMS_SECRET (or MEMBER_AUTH_SECRET) of 32+ characters and a CMS_2FA_KEY of
             32+ characters. See the website README.
+            <span className="mt-2 block font-semibold" data-testid="cms-missing">
+              Not found in this deployment: {cmsMissing().join("; ")}.
+            </span>
           </p>
         ) : (
           <form action={login} className="mt-6 flex flex-col gap-4">

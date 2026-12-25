@@ -31,6 +31,26 @@ function secret() {
 
 export const cmsAvailable = () => sql !== null && secret() !== null && twoFactorKeySet();
 
+/**
+ * Which settings the admin is missing, by name only (never a value), so the
+ * sign-in page can say what to fix.
+ */
+export function cmsMissing() {
+  const problems: string[] = [];
+  if (sql === null) problems.push("WEB_DATABASE_URL is not set");
+  if (secret() === null) {
+    problems.push(process.env.CMS_SECRET || process.env.MEMBER_AUTH_SECRET
+      ? "CMS_SECRET is shorter than 32 characters" : "CMS_SECRET (or MEMBER_AUTH_SECRET) is not set");
+  }
+  if (!twoFactorKeySet()) {
+    problems.push(process.env.CMS_2FA_KEY ? "CMS_2FA_KEY is shorter than 32 characters" : "CMS_2FA_KEY is not set");
+  }
+  // a name with stray spaces or the wrong case is a common slip in the Vercel settings
+  const near = Object.keys(process.env).filter((k) => k !== "CMS_2FA_KEY" && k.replace(/\s/g, "").toUpperCase() === "CMS_2FA_KEY");
+  if (near.length && !twoFactorKeySet()) problems.push("a setting named almost like CMS_2FA_KEY exists: check its spelling and spaces");
+  return problems;
+}
+
 const hmac = (token: string) => createHmac("sha256", secret()!).update(`cms-session\n${token}`).digest("hex");
 
 export async function tokenHash() {
