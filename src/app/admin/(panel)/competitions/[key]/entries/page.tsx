@@ -58,7 +58,7 @@ export default async function MeetEntriesAdmin({ params, searchParams }: {
       </Link>
       <PageHead title="Meet entries" intro="Athletes enter themselves from their account, and coaches enter their athletes. Entries close at the competition's entry deadline."
         action={entries.length > 0 && (
-          <a href={`/admin/competitions/${key}/entries/csv`} className="btn btn-ghost"><Download className="size-4" aria-hidden /> Download spreadsheet</a>
+          <a href={`/admin/competitions/${key}/entries/csv`} download className="btn btn-ghost"><Download className="size-4" aria-hidden /> Download spreadsheet</a>
         )} />
       <Flash msg={msg} />
       {setup === undefined && (
