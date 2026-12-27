@@ -733,6 +733,11 @@ body {
   word-break: normal;
 }
 html:lang(en) .display { text-transform: uppercase; }
+/* A headline in a narrow box: --fit is the size at which its longest word just
+   fits the nearest @container (capital letters run about 0.86em wide each). Use
+   it as text-[length:min(<size>,var(--fit))] with style={fitWords(title)}. */
+.fit-words { --fit: 100vw; }
+html:lang(en) .fit-words { --fit: calc(100cqi / (var(--longest, 1) * 0.92)); }
 html:lang(si) .display, html:lang(ta) .display {
   font-weight: 900;
   line-height: 1.15;

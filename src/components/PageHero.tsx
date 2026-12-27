@@ -1,3 +1,4 @@
+import { fitWords } from "@/lib/fit";
 import { Lanes } from "./Lanes";
 
 /** Inner-page title: the same blue stage and lanes as the home page, so every
@@ -15,7 +16,9 @@ export function PageHero({ title, intro, kicker, children }: {
         {kicker && (
           <p className="mb-3 font-semibold text-gold">{kicker}</p>
         )}
-        <h1 className="display max-w-4xl lg:max-w-[39rem] text-[2.25rem] text-balance sm:text-5xl lg:text-[3.6rem] ta:text-[1.75rem] sm:ta:text-4xl lg:ta:text-5xl">{title}</h1>
+        <div className="@container max-w-4xl lg:max-w-[39rem]">
+          <h1 style={fitWords(title)} className="display fit-words text-[length:min(2.25rem,var(--fit))] text-balance sm:text-[length:min(3rem,var(--fit))] lg:text-[length:min(3.6rem,var(--fit))] ta:text-[1.75rem] sm:ta:text-4xl lg:ta:text-5xl">{title}</h1>
+        </div>
         {intro && <p className="mt-3 max-w-2xl lg:max-w-xl leading-relaxed text-white/85 text-pretty sm:text-lg">{intro}</p>}
         {children && <div className="mt-8">{children}</div>}
       </div>

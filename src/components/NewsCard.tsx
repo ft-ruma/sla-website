@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { NewsCategory, NewsItem } from "@/content/types";
 import type { Dict } from "@/lib/dict/en";
+import { fitWords } from "@/lib/fit";
 import { formatDate, type Lang } from "@/lib/i18n";
 
 const ICONS: Record<NewsCategory, React.ElementType> = {
@@ -150,11 +151,12 @@ export function NewsCard({ item, lang, t, variant = "card" }: {
             <NewsVisual item={item} size="lg" />
           </span>
         </span>
-        <span className="flex flex-col justify-end gap-4 p-6 sm:p-8">
+        <span className="@container flex min-w-0 flex-col justify-end gap-4 p-6 sm:p-8">
           <span className="text-sm font-semibold text-white/75">
             <span className="text-gold">{t[`newsCat_${item.category}` as keyof Dict]}</span> · <time dateTime={item.date}>{formatDate(lang, item.date, { day: "numeric", month: "short", year: "numeric" })}</time>
           </span>
-          <span role="heading" aria-level={3} className="display text-[1.75rem] text-balance lg:text-[2.1rem] ta:text-[1.3rem] lg:ta:text-2xl">{item.title[lang]}</span>
+          <span role="heading" aria-level={3} style={fitWords(item.title[lang])}
+            className="display fit-words text-[length:min(1.75rem,var(--fit))] text-balance lg:text-[length:min(2.1rem,var(--fit))] ta:text-[1.3rem] lg:ta:text-2xl">{item.title[lang]}</span>
           <span className="text-white/80 text-pretty">{item.summary[lang]}</span>
           <span className="mt-1 inline-flex items-center gap-2 font-bold">{t.readMore} <ArrowRight className="tile-arrow size-5 text-gold transition-transform group-hover:translate-x-1" aria-hidden /></span>
         </span>
