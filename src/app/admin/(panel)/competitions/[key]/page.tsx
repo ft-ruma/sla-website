@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
+import { ArrowLeft, ClipboardList, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Competition } from "@/content/types";
@@ -35,8 +35,13 @@ export default async function EditCompetition({ params, searchParams }: {
         <ArrowLeft className="size-4" aria-hidden /> All competitions
       </Link>
       <PageHead title={isNew ? "Add competition" : c!.name.en}
-        action={!isNew && item?.published && (
-          <a href={`/en/competitions/${key}`} target="_blank" className="btn btn-ghost"><ExternalLink className="size-4" aria-hidden /> View on website</a>
+        action={!isNew && (
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/admin/competitions/${key}/entries`} className="btn btn-ghost"><ClipboardList className="size-4" aria-hidden /> Meet entries</Link>
+            {item?.published && (
+              <a href={`/en/competitions/${key}`} target="_blank" className="btn btn-ghost"><ExternalLink className="size-4" aria-hidden /> View on website</a>
+            )}
+          </div>
         )} />
       <Flash msg={msg} err={err} />
       <form action={saveCompetition} className="flex flex-col gap-5">

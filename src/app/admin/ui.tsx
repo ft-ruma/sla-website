@@ -25,6 +25,11 @@ const MESSAGES: Record<string, [string, boolean]> = {
   editorSelf: ["You cannot remove your own owner role or deactivate yourself.", false],
   twoFactorReset: ["Two-step sign-in reset. They were signed out and set it up again at their next sign-in.", true],
   twoFactorSelf: ["You cannot reset your own two-step sign-in here. Use a recovery code, or ask another owner.", false],
+  entrySetupSaved: ["Entry set-up saved. The competition page shows it straight away.", true],
+  entryNoDeadline: ["Set an entry deadline on the competition before switching entries on.", false],
+  entryInUse: ["Nothing was changed: an event somebody has entered cannot be taken away.", false],
+  entryChoices: ["Nothing was changed: a question with choices needs at least two of them.", false],
+  entryDecided: ["Entry updated. The athlete sees it on their account.", true],
 };
 
 export function Flash({ msg, err }: { msg?: string; err?: string }) {
