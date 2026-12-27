@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CircleAlert, MapPin, Send, Undo2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, CircleAlert, FileDown, MapPin, Send, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { DashPendingButton } from "./DashPendingButton";
 import { PortalHeading } from "./MemberPortal";
@@ -31,6 +31,17 @@ function EntryState({ e, t }: { e: Entry; t: Dict }) {
   );
 }
 
+/** The organisers' PDF, to print and bring. */
+function PrintForm({ file, t }: { file?: { id: string; name: string } | null; t: Dict }) {
+  if (!file) return null;
+  return (
+    <a href={`/api/cms/file/${file.id}`} target="_blank" rel="noopener" title={file.name}
+      className="inline-flex items-center gap-1.5 text-sm font-bold text-accent underline underline-offset-2">
+      <FileDown className="size-4 shrink-0" aria-hidden /> {t.entryPrintForm}
+    </a>
+  );
+}
+
 export function MeetEntries({ lang, t, actor, overview, form, athleteId }: {
   lang: Lang; t: Dict; actor: string;
   overview: EntryOverview | null; form: EntryForm | null; athleteId?: string;
@@ -55,6 +66,7 @@ export function MeetEntries({ lang, t, actor, overview, form, athleteId }: {
                         <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" aria-hidden />{m.venue}</span>
                       </p>
                       {m.closes_on && <p className="mt-1 text-sm font-semibold text-emerald-700">{fill(t.entriesOpen, { date: formatDate(lang, m.closes_on) })}</p>}
+                      {m.form_file && <p className="mt-1"><PrintForm file={m.form_file} t={t} /></p>}
                     </div>
                     {overview.can_enter && (
                       <Link href={portalHref(lang, actor, "entries", `&meet=${encodeURIComponent(m.key)}`)} className="dash-btn">{t.entryEnter}</Link>
@@ -75,6 +87,7 @@ export function MeetEntries({ lang, t, actor, overview, form, athleteId }: {
                       {e.athlete_id !== actor && <p className="text-sm font-semibold">{e.athlete_name}</p>}
                       <p className="mt-0.5 text-sm text-muted">{e.events.map((ev) => offerLabel(lang, t, ev.offer) + (ev.mark ? ` (${ev.mark})` : "")).join(", ")}</p>
                       <div className="mt-2"><EntryState e={e} t={t} /></div>
+                      {e.status !== "withdrawn" && e.status !== "rejected" && e.form_file && <p className="mt-2"><PrintForm file={e.form_file} t={t} /></p>}
                     </div>
                     {e.open && (
                       <Link href={portalHref(lang, actor, "entries", `&meet=${encodeURIComponent(e.key)}&athlete=${encodeURIComponent(e.athlete_id)}`)}
@@ -114,6 +127,7 @@ function MeetForm({ lang, t, actor, form, athleteId }: { lang: Lang; t: Dict; ac
         {form.open && form.closes_on ? fill(t.entriesOpen, { date: formatDate(lang, form.closes_on) }) : t.entriesClosed}
       </p>
       {form.note && <Notice>{form.note}</Notice>}
+      <PrintForm file={form.form_file} t={t} />
 
       {form.athletes.length > 1 && (
         <nav aria-label={t.entryWho} className="flex flex-wrap gap-2">

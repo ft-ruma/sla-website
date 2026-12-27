@@ -591,6 +591,7 @@ export const ta: Dict = {
   entryStatus_withdrawn: "திரும்பப் பெறப்பட்டது",
   entryByCoach: "பயிற்றுநர் {name} பதிவுசெய்தார்",
   entryOrganiserNote: "ஏற்பாட்டாளர்கள்: {note}",
+  entryPrintForm: "அச்சிட வேண்டிய படிவம் (PDF)",
   entryAgeOpen: "திறந்த பிரிவு",
   entryAgeUnder: "{n} வயதுக்குக் கீழ்",
   dashMsg_entrySaved: "பதிவு அனுப்பப்பட்டது. ஏற்பாட்டாளர்கள் அதைச் சரிபார்ப்பார்கள்.",

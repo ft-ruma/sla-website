@@ -219,6 +219,28 @@ describe.skipIf(!url || !existsSync(migrations))("meet entries in the database",
     expect(await admin`SELECT status FROM web_entry.entry`).toEqual([{ status: "entered" }]);
   });
 
+  it("keeps a printable PDF per meet, set by editors only, shown to entrants", async () => {
+    expect(await setup(EDITOR)).toBe("ok");
+    const file = async (type: string) => (await admin<{ id: string }[]>`
+      INSERT INTO web_cms.file (name, content_type, size_bytes, data, created_by)
+      VALUES ('Entry form.pdf', ${type}, 4, ${Buffer.from("%PDF")}, 'editor@example.org') RETURNING id`)[0].id;
+    const pdf = await file("application/pdf"), photo = await file("image/png");
+    const attach = (token: string, id: string | null, meet = MEET) =>
+      asApp(async (db) => (await db<{ ok: boolean }[]>`SELECT web.cms_entry_form_file(${token}, ${meet}, ${id}::uuid) AS ok`)[0].ok);
+    expect(await attach("m-adult", pdf)).toBe(false);
+    expect(await attach("e-password-only", pdf)).toBe(false);
+    expect(await attach(EDITOR, photo)).toBe(false);
+    expect(await attach(EDITOR, pdf, "no-such-meet")).toBe(false);
+    expect(await attach(EDITOR, pdf)).toBe(true);
+    expect((await form("m-adult", ADULT))?.form_file).toEqual({ id: pdf, name: "Entry form.pdf" });
+    const overview = await asApp(async (db) => (await db<{ o: { open: { form_file: unknown }[] } }[]>`SELECT web.entry_overview('m-adult', ${ADULT}) AS o`)[0].o);
+    expect(overview.open[0].form_file).toEqual({ id: pdf, name: "Entry form.pdf" });
+    expect(await setup(EDITOR)).toBe("ok"); // saving the set-up keeps it
+    expect((await form("m-adult", ADULT))?.form_file).toEqual({ id: pdf, name: "Entry form.pdf" });
+    expect(await attach(EDITOR, null)).toBe(true);
+    expect((await form("m-adult", ADULT))?.form_file).toBeNull();
+  });
+
   it("gives web_reader no direct access to the tables", async () => {
     await expect(asApp((db) => db`SELECT * FROM web_entry.entry`)).rejects.toThrow(/permission denied/);
     await expect(asApp((db) => db`SELECT web_entry.club_of('x')`)).rejects.toThrow(/permission denied/);

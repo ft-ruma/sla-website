@@ -28,6 +28,7 @@ const MESSAGES: Record<string, [string, boolean]> = {
   entrySetupSaved: ["Entry set-up saved. The competition page shows it straight away.", true],
   entryNoDeadline: ["Set an entry deadline on the competition before switching entries on.", false],
   entryInUse: ["Nothing was changed: an event somebody has entered cannot be taken away.", false],
+  entryPdfBad: ["The set-up was saved, but not the printable form: it must be a PDF of up to 15 MB.", false],
   entryChoices: ["Nothing was changed: a question with choices needs at least two of them.", false],
   entryDecided: ["Entry updated. The athlete sees it on their account.", true],
 };

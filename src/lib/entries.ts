@@ -17,12 +17,16 @@ export type Entry = {
   entered_by: string; entered_by_name: string | null; by_coach: boolean; updated_at: string;
 };
 
-type MeetInfo = { key: string; name: L10n; start: string; end: string; venue: string; closes_on: string | null };
+type MeetInfo = {
+  key: string; name: L10n; start: string; end: string; venue: string; closes_on: string | null;
+  /** The organisers' PDF to print and bring, if any. */
+  form_file?: { id: string; name: string } | null;
+};
 
 export type EntryOverview = {
   can_enter: boolean;
   open: MeetInfo[];
-  entries: (Entry & { key: string; athlete_id: string; athlete_name: string; name: L10n; start: string; open: boolean })[];
+  entries: (Entry & { key: string; athlete_id: string; athlete_name: string; name: L10n; start: string; open: boolean; form_file?: MeetInfo["form_file"] })[];
 };
 
 export type EntryForm = MeetInfo & {

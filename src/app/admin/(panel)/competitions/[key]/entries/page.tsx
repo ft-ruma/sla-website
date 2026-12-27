@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, Lock } from "lucide-react";
+import { ArrowLeft, Download, FileText, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Competition } from "@/content/types";
@@ -99,6 +99,23 @@ export default async function MeetEntriesAdmin({ params, searchParams }: {
             <textarea name="note" rows={3} maxLength={2000} defaultValue={setup?.note ?? ""} className={TEXTAREA}
               placeholder="For example: bring your SLA ID card; accepted entries are listed on the website." />
           </label>
+          <div className="flex flex-col gap-2">
+            <span className={LABEL}>Printable form (PDF, optional)</span>
+            <p className="text-sm text-muted">A form athletes print and bring, such as an entry form or an undertaking. Athletes and coaches download it from the entry form and from their entries.</p>
+            <input type="hidden" name="currentFormFile" value={setup?.form_file?.id ?? ""} />
+            {setup?.form_file ? (
+              <div className="flex flex-wrap items-center gap-4">
+                <a href={`/api/cms/file/${setup.form_file.id}`} target="_blank" className="inline-flex items-center gap-2 text-sm font-bold underline">
+                  <FileText className="size-4 text-clay" aria-hidden /> {setup.form_file.name}
+                </a>
+                <Toggle name="removeFormFile" label="Remove it" />
+              </div>
+            ) : <p className="text-sm text-muted">No printable form yet.</p>}
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {setup?.form_file ? "Replace with" : "Upload"} a PDF (up to 15 MB)
+              <input type="file" name="formFile" accept="application/pdf" className="text-sm" />
+            </label>
+          </div>
         </Section>
 
         <Section title="Events">

@@ -591,6 +591,7 @@ export const si: Dict = {
   entryStatus_withdrawn: "ඉවත් කර ගත්තා",
   entryByCoach: "පුහුණුකරු {name} විසින් ඇතුළත් කළා",
   entryOrganiserNote: "සංවිධායකයින්: {note}",
+  entryPrintForm: "මුද්‍රණය කිරීමට පෝරමය (PDF)",
   entryAgeOpen: "විවෘත",
   entryAgeUnder: "වයස {n}ට අඩු",
   dashMsg_entrySaved: "ඇතුළත් වීම යැව්වා. සංවිධායකයින් එය පරීක්ෂා කරනු ඇත.",

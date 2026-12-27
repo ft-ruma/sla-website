@@ -2,6 +2,7 @@
 
 import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { uploadFile } from "@/lib/cms-admin";
 import { requireEditor } from "@/lib/cms-auth";
 import * as cms from "@/lib/cms-entries";
 import { parseOffer, QUESTION_ROWS, type EntryQuestion } from "@/lib/entry-rules";
@@ -12,6 +13,19 @@ import { parseOffer, QUESTION_ROWS, type EntryQuestion } from "@/lib/entry-rules
 
 const field = (form: FormData, name: string, max = 500) => String(form.get(name) ?? "").trim().slice(0, max);
 const KEY = /^[a-z0-9][a-z0-9_-]{0,119}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The printable PDF to keep after saving: a new upload, the current one, or none. false when the upload was refused. */
+async function formFile(form: FormData): Promise<string | null | false> {
+  if (form.get("removeFormFile") === "on") return null;
+  const file = form.get("formFile");
+  if (file instanceof File && file.size > 0) {
+    const result = await uploadFile(file, "pdf").catch(() => ({ error: "failed" as const }));
+    return "id" in result ? result.id : false;
+  }
+  const current = field(form, "currentFormFile", 40);
+  return UUID.test(current) ? current : null;
+}
 
 function back(key: string, msg: string, ages?: string): never {
   const q = new URLSearchParams({ msg });
@@ -49,6 +63,10 @@ export async function saveEntrySetup(form: FormData) {
   }).catch(() => "invalid" as const);
   // the public competition page shows "Enter now" from this
   if (result === "ok") revalidateTag("cms");
+  if (result === "ok") {
+    const file = await formFile(form);
+    if (file === false || !(await cms.setEntryFormFile(key, file).catch(() => false))) back(key, "entryPdfBad", ages);
+  }
   back(key, ({ ok: "entrySetupSaved", no_deadline: "entryNoDeadline", in_use: "entryInUse" } as Record<string, string>)[result] ?? "failed", ages);
 }
 

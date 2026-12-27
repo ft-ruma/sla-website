@@ -605,6 +605,7 @@ export const en = {
   entryStatus_withdrawn: "Withdrawn",
   entryByCoach: "Entered by coach {name}",
   entryOrganiserNote: "Organisers: {note}",
+  entryPrintForm: "Form to print (PDF)",
   entryAgeOpen: "Open",
   entryAgeUnder: "Under {n}",
   dashMsg_entrySaved: "Entry sent. The organisers will check it.",

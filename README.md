@@ -152,9 +152,10 @@ Verified athletes enter competitions from their account (**Meet entries**), and 
 - **Age groups and events.** Each event is offered for men or women in an age group: Open, or Under 23 / 20 / 18 / 16 / 14, counted on 31 December of the meet's year. An athlete sees only the events their gender and age allow, and enters each event once, up to the set number of events.
 - **Closing.** Entries are taken while switched on, the competition is published and its entry deadline (Sri Lanka time) has not passed. The public competition page then shows **Enter now**.
 - **Extra questions.** Up to six, answered as text, yes or no, or a choice.
+- **Printable form.** One optional PDF per meet (an entry form, an undertaking...), up to 15 MB, uploaded in the set-up. Athletes and coaches download it from the open meet, the entry form and their entries. Like every uploaded file it is public to anyone with its link.
 - **Deciding.** Editors accept or reject each entry, with a note the athlete and coach see, and download a spreadsheet with one row per athlete and event. Changing an entry sends it back to waiting. Editors see an entrant's name, SLA ID, gender, club and district, never their date of birth or contact details.
 
-Relay teams and documents are not taken yet. Every entry change goes to the register's audit log, and every set-up and decision to the admin's.
+Relay teams and documents from athletes are not taken yet. Every entry change goes to the register's audit log, and every set-up and decision to the admin's.
 
 To turn it on, apply `db/meet_entries.sql` as the database owner after `db/member_dashboard.sql` and `db/cms.sql`. Before then, the admin page says the update is missing and the account shows no meets.
 

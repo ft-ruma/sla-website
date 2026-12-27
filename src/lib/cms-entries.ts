@@ -9,6 +9,8 @@ import type { EntryQuestion, EntryStatus } from "./entry-rules";
 
 export type EntrySetup = {
   open: boolean; max_events: number; offers: string[]; questions: EntryQuestion[]; note: string | null;
+  /** The PDF entrants print, if one was uploaded. */
+  form_file: { id: string; name: string } | null;
   updated_at: string; updated_by: string; is_open: boolean; closes_on: string | null;
   /** Offers somebody has entered: they cannot be taken away. */
   used: string[];
@@ -42,6 +44,13 @@ export async function saveEntrySetup(key: string, setup: { open: boolean; maxEve
     SELECT web.cms_entry_setup_save(${hash}, ${key}, ${setup.open}, ${setup.maxEvents}, ${setup.offers}::text[],
                                     ${db.json(setup.questions)}, ${setup.note}) AS r`;
   return row?.r ?? "invalid";
+}
+
+/** Sets the meet's printable PDF (an uploaded file id), or clears it with null. */
+export async function setEntryFormFile(key: string, file: string | null) {
+  const { hash, db } = await session();
+  const [row] = await db<{ ok: boolean }[]>`SELECT web.cms_entry_form_file(${hash}, ${key}, ${file}::uuid) AS ok`;
+  return row?.ok === true;
 }
 
 export async function listEntries(key: string): Promise<EntryRow[]> {

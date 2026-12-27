@@ -61,6 +61,11 @@ CREATE TABLE IF NOT EXISTS web_entry.entry (
 );
 CREATE INDEX IF NOT EXISTS entry_athlete_idx ON web_entry.entry (athlete_id);
 
+-- A PDF the organisers want entrants to print (an entry form, an
+-- undertaking...), uploaded in /admin like a circular. Athletes and coaches
+-- download it from the entry form and their entries.
+ALTER TABLE web_entry.meet ADD COLUMN IF NOT EXISTS form_file uuid REFERENCES web_cms.file (id) ON DELETE SET NULL;
+
 -- ---------------------------------------------------------------------
 -- Helpers (not callable by web_reader)
 -- ---------------------------------------------------------------------
@@ -141,6 +146,14 @@ RETURNS TABLE (athlete_id text) LANGUAGE sql STABLE AS $$
     AND web_auth.owns(p_token_hash, p_actor);
 $$;
 
+-- The meet's printable PDF as {id, name}, or null.
+CREATE OR REPLACE FUNCTION web_entry.form_file(p_key text)
+RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_build_object('id', f.id, 'name', f.name)
+  FROM web_entry.meet m JOIN web_cms.file f ON f.id = m.form_file
+  WHERE m.competition_key = p_key;
+$$;
+
 CREATE OR REPLACE FUNCTION web_entry.entry_json(e web_entry.entry)
 RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT jsonb_build_object(
@@ -179,14 +192,15 @@ BEGIN
     'open', coalesce((
       SELECT jsonb_agg(jsonb_build_object('key', m.competition_key, 'closes_on', closes_on(m.competition_key),
                'name', competition(m.competition_key) -> 'name', 'start', competition(m.competition_key) ->> 'start',
-               'end', competition(m.competition_key) ->> 'end', 'venue', competition(m.competition_key) ->> 'venue')
+               'end', competition(m.competition_key) ->> 'end', 'venue', competition(m.competition_key) ->> 'venue',
+               'form_file', form_file(m.competition_key))
              ORDER BY competition(m.competition_key) ->> 'start')
       FROM meet m WHERE is_open(m.competition_key)), '[]'::jsonb),
     'entries', coalesce((
       SELECT jsonb_agg(entry_json(e) || jsonb_build_object(
                'key', e.competition_key, 'athlete_id', e.athlete_id, 'athlete_name', web_auth.display_name(e.athlete_id),
                'name', competition(e.competition_key) -> 'name', 'start', competition(e.competition_key) ->> 'start',
-               'open', is_open(e.competition_key))
+               'open', is_open(e.competition_key), 'form_file', form_file(e.competition_key))
              ORDER BY competition(e.competition_key) ->> 'start' DESC, web_auth.display_name(e.athlete_id))
       FROM entry e
       WHERE e.athlete_id IN (SELECT athlete_id FROM enterable(p_token_hash, p_actor))
@@ -212,7 +226,7 @@ BEGIN
     'key', p_key, 'open', is_open(p_key), 'closes_on', closes_on(p_key),
     'name', competition(p_key) -> 'name', 'start', competition(p_key) ->> 'start',
     'end', competition(p_key) ->> 'end', 'venue', competition(p_key) ->> 'venue',
-    'max_events', mt.max_events, 'questions', mt.questions, 'note', mt.note,
+    'max_events', mt.max_events, 'questions', mt.questions, 'note', mt.note, 'form_file', form_file(p_key),
     'athletes', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
           'athlete_id', m.slaa_id, 'name', web_auth.display_name(m.slaa_id), 'gender', m.gender,
@@ -323,7 +337,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = web_entry, pg_temp AS $$
   SELECT jsonb_build_object(
     'open', m.open, 'max_events', m.max_events, 'offers', to_jsonb(m.offers), 'questions', m.questions,
-    'note', m.note, 'updated_at', m.updated_at, 'updated_by', m.updated_by,
+    'note', m.note, 'form_file', form_file(m.competition_key), 'updated_at', m.updated_at, 'updated_by', m.updated_by,
     'is_open', is_open(m.competition_key), 'closes_on', closes_on(m.competition_key),
     -- offers somebody has entered, which cannot be taken away
     'used', coalesce((SELECT jsonb_agg(DISTINCT ev ->> 'offer') FROM entry e, jsonb_array_elements(e.events) ev
@@ -396,6 +410,32 @@ BEGIN
   RETURN 'ok';
 END $$;
 
+-- Set or clear the meet's printable PDF (an uploaded web_cms.file), after the
+-- set-up is saved. Returns false when the editor, meet or file is not right.
+CREATE OR REPLACE FUNCTION web.cms_entry_form_file(p_token_hash text, p_key text, p_file uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = web_entry, pg_temp AS $$
+DECLARE
+  me web_cms.editor;
+BEGIN
+  SELECT * INTO me FROM web_cms.editor_of(p_token_hash);
+  IF me.id IS NULL THEN
+    RETURN false;
+  END IF;
+  IF p_file IS NOT NULL AND NOT EXISTS (SELECT 1 FROM web_cms.file WHERE id = p_file AND content_type = 'application/pdf') THEN
+    RETURN false;
+  END IF;
+  IF (SELECT form_file FROM meet WHERE competition_key = p_key) IS NOT DISTINCT FROM p_file THEN
+    RETURN EXISTS (SELECT 1 FROM meet WHERE competition_key = p_key);
+  END IF;
+  UPDATE meet SET form_file = p_file, updated_at = now(), updated_by = me.email WHERE competition_key = p_key;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  PERFORM web_cms.log(me.email, 'entry_form_file', p_key, jsonb_build_object('file', p_file));
+  RETURN true;
+END $$;
+
 -- Every entry of a meet, for the organisers' list and spreadsheet.
 CREATE OR REPLACE FUNCTION web.cms_entries(p_token_hash text, p_key text)
 RETURNS TABLE (id bigint, athlete_id text, name text, gender text, club text, district text,
@@ -439,7 +479,7 @@ REVOKE ALL ON FUNCTION
   web.entry_open_meets(), web.entry_overview(text, text), web.entry_form(text, text, text),
   web.entry_save(text, text, text, text, jsonb, jsonb), web.entry_withdraw(text, text, text, text),
   web.cms_entry_setup(text, text), web.cms_entry_setup_save(text, text, boolean, int, text[], jsonb, text),
-  web.cms_entries(text, text), web.cms_entry_decide(text, bigint, text, text)
+  web.cms_entry_form_file(text, text, uuid), web.cms_entries(text, text), web.cms_entry_decide(text, bigint, text, text)
 FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA web TO web_reader;
@@ -447,6 +487,6 @@ GRANT EXECUTE ON FUNCTION
   web.entry_open_meets(), web.entry_overview(text, text), web.entry_form(text, text, text),
   web.entry_save(text, text, text, text, jsonb, jsonb), web.entry_withdraw(text, text, text, text),
   web.cms_entry_setup(text, text), web.cms_entry_setup_save(text, text, boolean, int, text[], jsonb, text),
-  web.cms_entries(text, text), web.cms_entry_decide(text, bigint, text, text)
+  web.cms_entry_form_file(text, text, uuid), web.cms_entries(text, text), web.cms_entry_decide(text, bigint, text, text)
 TO web_reader;
 REVOKE ALL ON SCHEMA web_entry FROM web_reader;
