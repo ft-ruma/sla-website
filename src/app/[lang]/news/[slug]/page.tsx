@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { ArrowLink } from "@/components/bits";
+import { JsonLd } from "@/components/JsonLd";
 import { Container, PageHero } from "@/components/PageHero";
-import { getNews } from "@/lib/cms";
+import { fileUrl, getNews } from "@/lib/cms";
 import type { Dict } from "@/lib/dict/en";
 import { formatDate, getDict, isLang } from "@/lib/i18n";
-import { pageMeta } from "@/lib/page";
+import { pageMeta, SHARE_IMAGE } from "@/lib/page";
+import { SITE_URL } from "@/lib/portal";
 
 type Params = { params: Promise<{ lang: string; slug: string }> };
 
@@ -19,14 +21,26 @@ async function load(params: Params["params"]) {
 
 export async function generateMetadata({ params }: Params) {
   const { lang, item } = await load(params);
-  return pageMeta(lang, `/news/${item.slug}`, item.title[lang], item.summary[lang]);
+  return pageMeta(lang, `/news/${item.slug}`, item.title[lang], item.summary[lang], item.image && fileUrl(item.image));
 }
 
 export default async function Article({ params }: Params) {
   const { lang, t, item } = await load(params);
   const [first, ...rest] = item.body[lang];
+  const article = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: item.title[lang],
+    description: item.summary[lang],
+    datePublished: item.date,
+    inLanguage: lang,
+    url: `${SITE_URL}/${lang}/news/${item.slug}`,
+    image: `${SITE_URL}${item.image ? fileUrl(item.image) : SHARE_IMAGE}`,
+    publisher: { "@type": "SportsOrganization", name: "Sri Lanka Athletics", url: SITE_URL, logo: `${SITE_URL}/brand/sla-logo.png` },
+  };
   return (
     <>
+      <JsonLd data={article} />
       <PageHero
         kicker={`${t[`newsCat_${item.category}` as keyof Dict]} · ${formatDate(lang, item.date)}`}
         title={item.title[lang]}

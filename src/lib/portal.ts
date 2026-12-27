@@ -2,7 +2,9 @@ import type { Lang } from "./i18n";
 
 /** The registration portal, served by this site at /form (see next.config.ts). */
 const FORM = "/form";
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001").replace(/\/$/, "");
+/** The site's public address: canonical links, the sitemap and share previews use it. */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL
+  || (process.env.NODE_ENV === "production" ? "https://www.srilankaathletics.lk" : "http://localhost:3001")).replace(/\/$/, "");
 
 /**
  * Links into the registration portal. It is a separate application, so these

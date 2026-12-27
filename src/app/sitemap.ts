@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCompetitions, getNews } from "@/lib/cms";
 import { LANGS } from "@/lib/langs";
+import { languageLinks } from "@/lib/page";
 import { SITE_URL } from "@/lib/portal";
 
 const STATIC = ["", "/news", "/calendar", "/results", "/rankings", "/records", "/committee", "/athletes", "/clubs", "/coaches",
@@ -8,13 +9,15 @@ const STATIC = ["", "/news", "/calendar", "/results", "/rankings", "/records", "
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [news, competitions] = await Promise.all([getNews(), getCompetitions()]);
-  const paths = [
-    ...STATIC,
-    ...news.map((n) => `/news/${n.slug}`),
-    ...competitions.map((c) => `/competitions/${c.id}`),
+  const paths: { path: string; lastModified?: string }[] = [
+    ...STATIC.map((path) => ({ path })),
+    ...news.map((n) => ({ path: `/news/${n.slug}`, lastModified: n.date })),
+    ...competitions.map((c) => ({ path: `/competitions/${c.id}` })),
   ];
-  return paths.map((path) => ({
-    url: `${SITE_URL}/en${path}`,
-    alternates: { languages: Object.fromEntries(LANGS.map((l) => [l, `${SITE_URL}/${l}${path}`])) },
-  }));
+  // one entry per language, each listing the others, as Google asks for multilingual sites
+  return paths.flatMap(({ path, lastModified }) => LANGS.map((lang) => ({
+    url: `${SITE_URL}/${lang}${path}`,
+    ...(lastModified && { lastModified }),
+    alternates: { languages: languageLinks(path) },
+  })));
 }

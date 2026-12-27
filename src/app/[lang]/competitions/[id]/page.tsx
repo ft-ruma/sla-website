@@ -2,16 +2,17 @@ import { CalendarDays, FileText, MapPin, Tag } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Badge, Card, Notice } from "@/components/bits";
 import { CompetitionStatusBadge } from "@/components/CompetitionCard";
+import { JsonLd } from "@/components/JsonLd";
 import { Container, PageHero, SectionHeading } from "@/components/PageHero";
 import { ResultTable } from "@/components/ResultTable";
 import { getCompetitions } from "@/lib/cms";
 import { entriesOpen, statusOf } from "@/lib/competitions";
 import type { Dict } from "@/lib/dict/en";
-import { districtName } from "@/lib/districts";
+import { DISTRICTS, districtName } from "@/lib/districts";
 import { getEvent } from "@/lib/events";
 import { fill, formatDate, formatDateRange, getDict, isLang } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page";
-import { portal } from "@/lib/portal";
+import { portal, SITE_URL } from "@/lib/portal";
 
 type Params = { params: Promise<{ lang: string; id: string }> };
 
@@ -37,8 +38,31 @@ export default async function CompetitionPage({ params }: Params) {
     { icon: MapPin, label: t.venue, value: `${c.venue}, ${districtName(lang, c.district)}` },
     { icon: Tag, label: t.category, value: t[`cat_${c.category}` as keyof Dict] },
   ];
+  // lets search engines list the meet as an event, with its dates and venue
+  const event = {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    name: c.name[lang],
+    sport: "Athletics",
+    startDate: c.start,
+    endDate: c.end,
+    inLanguage: lang,
+    url: `${SITE_URL}/${lang}/competitions/${c.id}`,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: {
+      "@type": "Place",
+      name: c.venue,
+      // a meet abroad keeps its place name; only Sri Lankan districts get the country code
+      address: (DISTRICTS as readonly string[]).includes(c.district)
+        ? { "@type": "PostalAddress", addressRegion: c.district, addressCountry: "LK" }
+        : { "@type": "PostalAddress", addressLocality: c.district },
+    },
+    organizer: { "@type": "SportsOrganization", name: "Sri Lanka Athletics", url: SITE_URL },
+  };
   return (
     <>
+      <JsonLd data={event} />
       <PageHero kicker={t[`cat_${c.category}` as keyof Dict]} title={c.name[lang]}>
         <div className="flex flex-wrap gap-2"><CompetitionStatusBadge c={c} t={t} /></div>
       </PageHero>

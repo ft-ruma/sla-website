@@ -6,6 +6,7 @@ import { CountUp } from "@/components/CountUp";
 import { SeasonRail } from "@/components/SeasonRail";
 import { Lanes } from "@/components/Lanes";
 import { NewsCard } from "@/components/NewsCard";
+import { JsonLd } from "@/components/JsonLd";
 import { Container } from "@/components/PageHero";
 import { RaceClock } from "@/components/RaceClock";
 import { VerifyIdForm } from "@/components/VerifyIdForm";
@@ -18,7 +19,7 @@ import { formatMark, getEvent } from "@/lib/events";
 import { formatDate, formatDateRange } from "@/lib/i18n";
 import type { Dict } from "@/lib/dict/en";
 import { pageLang, pageMeta, type LangParams } from "@/lib/page";
-import { portal } from "@/lib/portal";
+import { portal, SITE_URL } from "@/lib/portal";
 
 export const revalidate = 300;
 
@@ -92,8 +93,33 @@ export default async function Home({ params }: LangParams) {
   // the country's name is yellow and stays on one line, wherever the language puts it
   const words = hero.title.split(/(?<!sri|ශ්‍රී)\s+/i).map((w) => ({ w, gold: /lanka|ලංකා|இலங்கை/i.test(w) }));
 
+  // who runs the site and what it is, for the search result and the knowledge panel
+  const site = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SportsOrganization",
+        "@id": `${SITE_URL}/#organization`,
+        name: "Sri Lanka Athletics",
+        url: SITE_URL,
+        logo: `${SITE_URL}/brand/sla-logo.png`,
+        sport: "Athletics",
+        areaServed: { "@type": "Country", name: "Sri Lanka" },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: t.siteName,
+        url: `${SITE_URL}/${lang}`,
+        inLanguage: lang,
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={site} />
       {live.map((c) => (
         <Link key={c.id} href={`/${lang}/competitions/${c.id}`}
           className="no-print flex items-center justify-center gap-x-3 gap-y-1 bg-clay px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-night">

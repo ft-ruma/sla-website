@@ -39,9 +39,10 @@ The portal already accepts staff actions from `srilankaathletics.lk` and
 `www.srilankaathletics.lk` (as well as `slaweb.ascendit.dev`). At the switch:
 
 1. Add both domains to this Vercel project.
-2. Website: set `NEXT_PUBLIC_SITE_URL=https://srilankaathletics.lk` and a
+2. Website: set `NEXT_PUBLIC_SITE_URL=https://www.srilankaathletics.lk` (the
+   address search engines are given; slaweb.ascendit.dev redirects there) and a
    `MAIL_FROM_EMAIL` on a sender domain verified in Mailjet.
-3. Portal: set `NEXT_PUBLIC_FORM_SITE_ORIGIN=https://srilankaathletics.lk`, so
+3. Portal: set `NEXT_PUBLIC_FORM_SITE_ORIGIN=https://www.srilankaathletics.lk`, so
    old sla.ascendit.dev links and QR codes redirect to the new domain.
 4. Cloudflare Turnstile: add both domains to the widget's hostnames.
 5. Redeploy both projects.

@@ -4,6 +4,7 @@ import { COMMITTEE, COMMITTEE_SIZE, groupOf, type CommitteeGroup, type Committee
 import { fill, type Lang } from "@/lib/i18n";
 import { pageLang, pageMeta, type LangParams } from "@/lib/page";
 import { SITE_URL } from "@/lib/portal";
+import { JsonLd } from "@/components/JsonLd";
 
 export async function generateMetadata({ params }: LangParams) {
   const { lang, t } = await pageLang(params);
@@ -70,7 +71,7 @@ export default async function CommitteePage({ params }: LangParams) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
       <PageHero kicker={t.navOrganisation} title={t.committeeTitle} intro={t.committeeIntro} />
       <Container className="flex flex-col gap-14 py-12 sm:gap-20 sm:py-16">
         {lead && (

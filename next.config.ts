@@ -29,6 +29,16 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // editors upload photos (5 MB) and PDFs (15 MB) through server actions in /admin
   experimental: { serverActions: { bodySizeLimit: "16mb" } },
+  // The site moved from slaweb.ascendit.dev; that address now sends visitors and
+  // search engines to the same page on the real domain (permanent, 308).
+  async redirects() {
+    return ["slaweb.ascendit.dev", "www.slaweb.ascendit.dev"].map((host) => ({
+      source: "/:path*",
+      has: [{ type: "host" as const, value: host }],
+      destination: "https://www.srilankaathletics.lk/:path*",
+      permanent: true,
+    }));
+  },
   async rewrites() {
     return {
       beforeFiles: [
