@@ -2,7 +2,7 @@ import type { Dict } from "@/lib/dict/en";
 import type { Lang } from "@/lib/i18n";
 import type { Dashboard } from "@/lib/member-dashboard";
 
-export type PortalView = "overview" | "profile" | "performance" | "history" | "coaches" | "squad" | "settings";
+export type PortalView = "overview" | "profile" | "performance" | "history" | "coaches" | "squad" | "entries" | "settings";
 
 /** The pages this record has, in sidebar order. */
 export function portalViews(d: Dashboard | undefined): PortalView[] {
@@ -10,6 +10,8 @@ export function portalViews(d: Dashboard | undefined): PortalView[] {
   const v: PortalView[] = ["overview", "profile"];
   if (d.is_athlete) v.push("performance", "history", "coaches");
   if (d.is_coach && d.is_athlete) v.push("squad");
+  // athletes enter meets themselves; coaches enter their athletes
+  if (d.is_athlete || d.is_coach) v.push("entries");
   v.push("settings");
   return v;
 }
@@ -25,7 +27,7 @@ export function primaryViews(views: PortalView[]): PortalView[] {
 export function viewLabel(t: Dict, v: PortalView) {
   return {
     overview: t.portalNavDashboard, profile: t.portalNavProfile, performance: t.dashNavPerformance,
-    history: t.portalNavHistory, coaches: t.dashNavCoach, squad: t.dashNavSquad, settings: t.portalNavSettings,
+    history: t.portalNavHistory, coaches: t.dashNavCoach, squad: t.dashNavSquad, entries: t.entriesNav, settings: t.portalNavSettings,
   }[v];
 }
 

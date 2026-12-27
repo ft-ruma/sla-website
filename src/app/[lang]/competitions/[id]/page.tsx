@@ -1,4 +1,5 @@
 import { CalendarDays, FileText, MapPin, Tag } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, Notice } from "@/components/bits";
 import { CompetitionStatusBadge } from "@/components/CompetitionCard";
@@ -6,6 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { Container, PageHero, SectionHeading } from "@/components/PageHero";
 import { ResultTable } from "@/components/ResultTable";
 import { getCompetitions } from "@/lib/cms";
+import { openMeets } from "@/lib/entries";
 import { entriesOpen, statusOf } from "@/lib/competitions";
 import type { Dict } from "@/lib/dict/en";
 import { DISTRICTS, districtName } from "@/lib/districts";
@@ -33,6 +35,8 @@ export async function generateMetadata({ params }: Params) {
 export default async function CompetitionPage({ params }: Params) {
   const { lang, t, c } = await load(params);
   const status = statusOf(c);
+  // set up in /admin for online entries: the last day, or undefined
+  const online = (await openMeets())[c.id];
   const facts = [
     { icon: CalendarDays, label: t.dates, value: formatDateRange(lang, c.start, c.end) },
     { icon: MapPin, label: t.venue, value: `${c.venue}, ${districtName(lang, c.district)}` },
@@ -102,7 +106,16 @@ export default async function CompetitionPage({ params }: Params) {
               <FileText className="size-5 text-clay" aria-hidden /> {t.circularPdf}
             </a>
           )}
-          {status === "upcoming" && c.entryDeadline && (
+          {online ? (
+            <Card className="p-5">
+              <p className="font-semibold text-emerald-700">{fill(t.entriesOpen, { date: formatDate(lang, online) })}</p>
+              <p className="mt-1 text-sm text-muted">{t.entriesOnlineHint}</p>
+              <Link href={`/${lang}/account?view=entries&meet=${encodeURIComponent(c.id)}`}
+                className="mt-4 inline-flex h-11 items-center bg-night px-5 text-sm font-bold text-white hover:bg-black">
+                {t.entryEnterNow}
+              </Link>
+            </Card>
+          ) : status === "upcoming" && c.entryDeadline && (
             <Card className="p-5">
               <p className={`font-semibold ${entriesOpen(c) ? "text-emerald-700" : "text-muted"}`}>
                 {entriesOpen(c) ? fill(t.entriesOpen, { date: formatDate(lang, c.entryDeadline) }) : t.entriesClosed}

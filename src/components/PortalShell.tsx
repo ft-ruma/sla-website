@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ClipboardList,
   ChevronRight, Ellipsis, LayoutDashboard, LogOut, History, Settings, TrendingUp, UserCheck, UserRound, Users, X,
 } from "lucide-react";
 import Image from "next/image";
@@ -19,7 +20,7 @@ import { portalHref, portalViews, primaryViews, tabLabel, type PortalView, viewL
 
 const ICON: Record<PortalView, React.ComponentType<{ className?: string }>> = {
   overview: LayoutDashboard, profile: UserRound, performance: TrendingUp, history: History,
-  coaches: UserCheck, squad: Users, settings: Settings,
+  coaches: UserCheck, squad: Users, entries: ClipboardList, settings: Settings,
 };
 
 type GoOpts = { hash?: string; query?: Record<string, string> };

@@ -6,13 +6,16 @@ import { AthleteDashboard, CoachDashboard, PrivacyCard } from "@/components/Dash
 import {
   AthleteOverview, HistoryView, PortalHeading, PortalHero, ProfileView,
 } from "@/components/MemberPortal";
+import { MeetEntries } from "@/components/MeetEntries";
 import { PortalShell } from "@/components/PortalShell";
 import { portalViews, type PortalView } from "@/components/portal-nav";
 import type { DashMessage } from "@/lib/dashboard-actions";
+import type { EntryMessage } from "@/lib/entry-actions";
 import { coachSearch, dashboard, dashboardAvailable, type CoachHit } from "@/lib/member-dashboard";
 import { Container } from "@/components/PageHero";
 import type { Dict } from "@/lib/dict/en";
 import { fill } from "@/lib/i18n";
+import { entryForm, entryOverview } from "@/lib/entries";
 import { currentMember, memberRecords } from "@/lib/member-auth";
 import { pageLang, pageMeta, type LangParams } from "@/lib/page";
 
@@ -23,9 +26,10 @@ export async function generateMetadata({ params }: LangParams) {
   return { ...pageMeta(lang, "/account", t.accountTitle), robots: { index: false } };
 }
 
-const GOOD: DashMessage[] = [
+const GOOD: (DashMessage | EntryMessage)[] = [
   "privacySaved", "markSent", "markSentSla", "markWithdrawn", "coachRequested", "coachCancelled",
   "linkAccepted", "linkDeclined", "pastConfirmed", "pastDeclined", "markApproved", "markRejected", "pbConfirmed",
+  "entrySaved", "entryWithdrawn",
 ];
 
 export default async function AccountPage({
@@ -50,7 +54,16 @@ export default async function AccountPage({
   const view: PortalView = views.includes(s.view as PortalView) ? (s.view as PortalView) : "overview";
   const coachQuery = (s.coachq ?? "").trim().slice(0, 80);
   const hits: CoachHit[] | null = coachQuery && s.for === r.slaa_id ? await coachSearch(coachQuery).catch(() => []) : null;
-  const message = s.msg && `dashMsg_${s.msg}` in t ? (s.msg as DashMessage) : null;
+  const message = s.msg && `dashMsg_${s.msg}` in t ? (s.msg as DashMessage | EntryMessage) : null;
+  // meet entries: the list, or one meet's form (?meet=, and ?athlete= for a coach)
+  const hasEntries = views.includes("entries");
+  const meetKey = hasEntries && /^[a-z0-9][a-z0-9_-]{0,119}$/.test(s.meet ?? "") ? s.meet! : null;
+  const [entriesView, meetForm] = hasEntries
+    ? await Promise.all([
+        entryOverview(r.slaa_id).catch(() => null),
+        meetKey ? entryForm(r.slaa_id, meetKey).catch(() => null) : null,
+      ])
+    : [null, null];
 
   const toast = message && s.r === r.slaa_id ? (
     <p key="toast" role={GOOD.includes(message) ? "status" : "alert"} className={`dash-toast ${GOOD.includes(message) ? "dash-toast-ok" : "dash-toast-err"}`}>
@@ -85,6 +98,9 @@ export default async function AccountPage({
             coachQuery={s.for === r.slaa_id ? coachQuery : ""} hits={hits} only="coach" />
         : null,
       squad: d?.is_coach && d.coach ? <CoachDashboard lang={lang} t={t} d={d} /> : null,
+      entries: hasEntries
+        ? <MeetEntries lang={lang} t={t} actor={r.slaa_id} overview={entriesView} form={meetForm} athleteId={(s.athlete ?? "").toUpperCase()} />
+        : null,
       settings: (
         <div className="stagger flex flex-col gap-6">
           <PortalHeading title={t.portalNavSettings} t={t} />
