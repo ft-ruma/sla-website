@@ -154,7 +154,7 @@ export default async function MeetEntriesAdmin({ params, searchParams }: {
         </Section>
 
         <Section title="Extra questions (optional)">
-          <p className="text-sm text-muted">Up to six questions on the entry form, such as a T-shirt size or whether the athlete needs a place to stay. Leave a row empty to skip it. Choices: separate them with commas.</p>
+          <p className="text-sm text-muted">Up to six questions on the entry form, such as a T-shirt size or whether the athlete needs a place to stay. Leave a row empty to skip it. Choices: separate them with commas, in English (athletes answer in English; the question may be in any language).</p>
           {Array.from({ length: QUESTION_ROWS }, (_, i) => {
             const q = questions.find((x) => x.id === `q${i + 1}`);
             return (

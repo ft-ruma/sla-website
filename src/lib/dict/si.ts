@@ -592,6 +592,7 @@ export const si: Dict = {
   entryByCoach: "පුහුණුකරු {name} විසින් ඇතුළත් කළා",
   entryOrganiserNote: "සංවිධායකයින්: {note}",
   entryPrintForm: "මුද්‍රණය කිරීමට පෝරමය (PDF)",
+  entryInEnglish: "ඉංග්‍රීසියෙන් පිළිතුරු දෙන්න.",
   entryAgeOpen: "විවෘත",
   entryAgeUnder: "වයස {n}ට අඩු",
   dashMsg_entrySaved: "ඇතුළත් වීම යැව්වා. සංවිධායකයින් එය පරීක්ෂා කරනු ඇත.",
@@ -603,4 +604,5 @@ export const si: Dict = {
   dashMsg_entryAnswers: "* ලකුණු කළ ප්‍රශ්නවලට පිළිතුරු දෙන්න.",
   dashMsg_entryMark: "දක්ෂතා පරීක්ෂා කරන්න. 10.85, 1:52.30 හෝ 6.45 ලෙස ලියන්න.",
   dashMsg_entryNone: "අවම වශයෙන් එක් ඉසව්වක් තෝරන්න.",
+  dashMsg_entryEnglish: "කරුණාකර ඔබේ පිළිතුරු ඉංග්‍රීසියෙන් ලියන්න.",
 };

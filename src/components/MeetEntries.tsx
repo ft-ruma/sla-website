@@ -205,7 +205,10 @@ function MeetForm({ lang, t, actor, form, athleteId }: { lang: Lang; t: Dict; ac
                         {q.options?.map((o) => <option key={o}>{o}</option>)}
                       </select>
                     ) : (
-                      <input name={q.id} defaultValue={value} required={q.required} maxLength={500} className="dash-input" />
+                      <>
+                        <input name={q.id} defaultValue={value} required={q.required} maxLength={500} lang="en" className="dash-input" />
+                        <span className="text-xs text-muted">{t.entryInEnglish}</span>
+                      </>
                     )}
                   </label>
                 );

@@ -606,6 +606,7 @@ export const en = {
   entryByCoach: "Entered by coach {name}",
   entryOrganiserNote: "Organisers: {note}",
   entryPrintForm: "Form to print (PDF)",
+  entryInEnglish: "Answer in English.",
   entryAgeOpen: "Open",
   entryAgeUnder: "Under {n}",
   dashMsg_entrySaved: "Entry sent. The organisers will check it.",
@@ -617,6 +618,7 @@ export const en = {
   dashMsg_entryAnswers: "Answer the questions marked *.",
   dashMsg_entryMark: "Check the marks. Write them as 10.85, 1:52.30 or 6.45.",
   dashMsg_entryNone: "Choose at least one event.",
+  dashMsg_entryEnglish: "Please write your answers in English.",
 };
 
 export type Dict = { [K in keyof typeof en]: string };

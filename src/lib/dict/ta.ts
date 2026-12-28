@@ -592,6 +592,7 @@ export const ta: Dict = {
   entryByCoach: "பயிற்றுநர் {name} பதிவுசெய்தார்",
   entryOrganiserNote: "ஏற்பாட்டாளர்கள்: {note}",
   entryPrintForm: "அச்சிட வேண்டிய படிவம் (PDF)",
+  entryInEnglish: "ஆங்கிலத்தில் பதிலளியுங்கள்.",
   entryAgeOpen: "திறந்த பிரிவு",
   entryAgeUnder: "{n} வயதுக்குக் கீழ்",
   dashMsg_entrySaved: "பதிவு அனுப்பப்பட்டது. ஏற்பாட்டாளர்கள் அதைச் சரிபார்ப்பார்கள்.",
@@ -603,4 +604,5 @@ export const ta: Dict = {
   dashMsg_entryAnswers: "* குறியிட்ட கேள்விகளுக்குப் பதிலளியுங்கள்.",
   dashMsg_entryMark: "பெறுபேறுகளைச் சரிபாருங்கள். 10.85, 1:52.30 அல்லது 6.45 என எழுதுங்கள்.",
   dashMsg_entryNone: "குறைந்தது ஒரு நிகழ்ச்சியைத் தேர்ந்தெடுங்கள்.",
+  dashMsg_entryEnglish: "தயவுசெய்து உங்கள் பதில்களை ஆங்கிலத்தில் எழுதுங்கள்.",
 };

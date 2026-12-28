@@ -3,6 +3,7 @@
 import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { uploadFile } from "@/lib/cms-admin";
+import { isEnglishText } from "@/lib/english";
 import { requireEditor } from "@/lib/cms-auth";
 import * as cms from "@/lib/cms-entries";
 import { parseOffer, QUESTION_ROWS, type EntryQuestion } from "@/lib/entry-rules";
@@ -54,6 +55,8 @@ export async function saveEntrySetup(form: FormData) {
     if (q.kind === "choice") {
       q.options = [...new Set(field(form, `q${i}_options`, 2000).split(/[,\n]/).map((o) => o.trim().slice(0, 80)).filter(Boolean))].slice(0, 20);
       if (q.options.length < 2) back(key, "entryChoices", ages);
+      // athletes answer in English, so the choices they pick from are English too
+      if (!q.options.every(isEnglishText)) back(key, "entryChoicesEnglish", ages);
     }
     questions.push(q);
   }

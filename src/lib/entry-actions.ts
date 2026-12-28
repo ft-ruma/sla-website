@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isEnglishText } from "./english";
 import { parseOffer } from "./entry-rules";
 import * as entries from "./entries";
 import { DEFAULT_LANG, isLang } from "./i18n";
@@ -13,7 +14,7 @@ import { isValidSlaaId } from "./slaa-id";
 
 export type EntryMessage =
   | "entrySaved" | "entryWithdrawn" | "entryClosed" | "entryNotAllowed" | "entryInvalid"
-  | "entryTooMany" | "entryAnswers" | "entryMark" | "entryNone" | "failed";
+  | "entryTooMany" | "entryAnswers" | "entryMark" | "entryNone" | "entryEnglish" | "failed";
 
 const field = (form: FormData, name: string, max = 200) => String(form.get(name) ?? "").trim().slice(0, max);
 const KEY = /^[a-z0-9][a-z0-9_-]{0,119}$/;
@@ -64,6 +65,8 @@ export async function saveEntry(form: FormData) {
   for (const [k, v] of form.entries()) {
     if (/^q[0-9]{1,2}$/.test(k)) answers[k] = String(v).trim().slice(0, 500);
   }
+  // answers are written in English only, whatever the page language
+  if (!Object.values(answers).every(isEnglishText)) back(form, "entryEnglish", ids);
   const result = await attempt(form, ids, () => entries.saveEntry(ids.actor, ids.meet, ids.athlete, events, answers));
   back(form, ({
     ok: "entrySaved", closed: "entryClosed", not_allowed: "entryNotAllowed", invalid: "entryInvalid",
