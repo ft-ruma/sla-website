@@ -62,7 +62,7 @@ export default async function CompetitionPage({ params }: Params) {
         ? { "@type": "PostalAddress", addressRegion: c.district, addressCountry: "LK" }
         : { "@type": "PostalAddress", addressLocality: c.district },
     },
-    organizer: { "@type": "SportsOrganization", name: "Sri Lanka Athletics", url: SITE_URL },
+    organizer: { "@type": "SportsOrganization", "@id": `${SITE_URL}/#organization`, name: "Sri Lanka Athletics", url: `${SITE_URL}/` },
   };
   return (
     <>

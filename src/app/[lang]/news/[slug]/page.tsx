@@ -36,7 +36,7 @@ export default async function Article({ params }: Params) {
     inLanguage: lang,
     url: `${SITE_URL}/${lang}/news/${item.slug}`,
     image: `${SITE_URL}${item.image ? fileUrl(item.image) : SHARE_IMAGE}`,
-    publisher: { "@type": "SportsOrganization", name: "Sri Lanka Athletics", url: SITE_URL, logo: `${SITE_URL}/brand/sla-logo.png` },
+    publisher: { "@type": "SportsOrganization", "@id": `${SITE_URL}/#organization`, name: "Sri Lanka Athletics", url: `${SITE_URL}/`, logo: `${SITE_URL}/brand/sla-logo.png` },
   };
   return (
     <>

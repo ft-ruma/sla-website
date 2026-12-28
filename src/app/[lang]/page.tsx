@@ -7,6 +7,7 @@ import { SeasonRail } from "@/components/SeasonRail";
 import { Lanes } from "@/components/Lanes";
 import { NewsCard } from "@/components/NewsCard";
 import { JsonLd } from "@/components/JsonLd";
+import { organizationSchema } from "@/lib/organization-schema";
 import { Container } from "@/components/PageHero";
 import { RaceClock } from "@/components/RaceClock";
 import { VerifyIdForm } from "@/components/VerifyIdForm";
@@ -97,15 +98,7 @@ export default async function Home({ params }: LangParams) {
   const site = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "SportsOrganization",
-        "@id": `${SITE_URL}/#organization`,
-        name: "Sri Lanka Athletics",
-        url: SITE_URL,
-        logo: `${SITE_URL}/brand/sla-logo.png`,
-        sport: "Athletics",
-        areaServed: { "@type": "Country", name: "Sri Lanka" },
-      },
+      organizationSchema(SITE_URL),
       {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
