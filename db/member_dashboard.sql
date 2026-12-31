@@ -185,6 +185,9 @@ BEGIN
     -- earlier results can be sent without losing a better personal best
     'results_history', true,
     'privacy', (SELECT privacy FROM member WHERE slaa_id = p_slaa_id),
+    -- a coach with a registration photo may choose to show it publicly
+    'photo', is_coach AND EXISTS (SELECT 1 FROM coach_document
+      WHERE coach_id = p_slaa_id AND kind = 'photo' AND attached_at IS NOT NULL),
     'events', CASE WHEN is_athlete THEN events_of(p_slaa_id) ELSE '[]'::jsonb END,
     'marks', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'id', s.id, 'event', s.event_code, 'mark', s.mark, 'year', s.mark_year, 'competition', s.competition,
@@ -215,7 +218,7 @@ BEGIN
   END IF;
   UPDATE member SET privacy = (
     SELECT coalesce(jsonb_object_agg(k, true), '{}'::jsonb)
-    FROM unnest(array['hide_profile', 'hide_club', 'hide_birth_year', 'hide_results']) k
+    FROM unnest(array['hide_profile', 'hide_club', 'hide_birth_year', 'hide_results', 'show_photo']) k
     WHERE coalesce((p_privacy ->> k)::boolean, false))
   WHERE slaa_id = p_slaa_id;
   RETURN true;
@@ -504,6 +507,40 @@ SET search_path = slaa, web_auth, pg_temp AS $$
   ORDER BY name, slaa_id
   LIMIT least(greatest(coalesce(p_limit, 24), 1), 60) OFFSET greatest(coalesce(p_offset, 0), 0);
 $$;
+
+-- ---------------------------------------------------------------------
+-- Coach photos on the public Coaches page. The registration form says the
+-- photo is for SLA staff, so one is public only while the coach has turned
+-- on "show_photo" and is verified and listed.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION web_auth.public_photo(p_coach text)
+RETURNS uuid LANGUAGE sql STABLE
+SET search_path = slaa, web_auth, pg_temp AS $$
+  SELECT d.id FROM coach_document d
+  JOIN coach c ON c.slaa_id = d.coach_id
+  JOIN member m ON m.slaa_id = d.coach_id
+  WHERE d.coach_id = p_coach AND d.kind = 'photo' AND d.attached_at IS NOT NULL
+    AND m.status = 'verified'
+    AND age(current_date, m.date_of_birth) >= interval '18 years'
+    AND coalesce((m.privacy ->> 'show_photo')::boolean, false)
+    AND NOT coalesce((m.privacy ->> 'hide_profile')::boolean, false)
+$$;
+REVOKE ALL ON FUNCTION web_auth.public_photo(text) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION web.coach_photos(p_coaches text[])
+RETURNS TABLE (slaa_id text, photo uuid) LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = web_auth, pg_temp AS $$
+  SELECT c, public_photo(c) FROM unnest(p_coaches[1:60]) c WHERE public_photo(c) IS NOT NULL
+$$;
+
+CREATE OR REPLACE FUNCTION web.coach_photo(p_id uuid)
+RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = slaa, web_auth, pg_temp AS $$
+  SELECT data FROM coach_document WHERE id = p_id AND id = public_photo(coach_id)
+$$;
+
+REVOKE ALL ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid) TO web_reader;
 
 REVOKE ALL ON FUNCTION
   web.member_dashboard(text, text),

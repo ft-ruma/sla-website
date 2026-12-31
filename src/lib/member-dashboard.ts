@@ -9,7 +9,7 @@ import { MOCK } from "./member-mock";
 // record belongs to the signed-in member before reading or changing it.
 // With MEMBER_AUTH_MOCK=1 the same shapes come from member-mock.ts.
 
-export const PRIVACY_KEYS = ["hide_profile", "hide_club", "hide_birth_year", "hide_results"] as const;
+export const PRIVACY_KEYS = ["hide_profile", "hide_club", "hide_birth_year", "hide_results", "show_photo"] as const;
 export type PrivacyKey = (typeof PRIVACY_KEYS)[number];
 
 export type EventRow = {
@@ -89,6 +89,8 @@ export type Dashboard = {
   /** Earlier results can be sent too: they never replace a better personal best (migration 023). */
   results_history?: boolean;
   privacy: Partial<Record<PrivacyKey, boolean>>;
+  /** A coach with a registration photo; missing until db/member_dashboard.sql is re-applied. */
+  photo?: boolean;
   events: EventRow[];
   marks: MarkRow[];
   coaches: CoachLink[];
@@ -201,4 +203,11 @@ export async function directorySearch(q: string, role: string, district: string,
   const rows = await sql<DirectoryEntry[]>`
     SELECT * FROM web.directory_search(${q}, ${role}, ${district}, ${size}, ${(page - 1) * size})`;
   return { rows, total: Number(rows[0]?.total ?? 0) };
+}
+
+/** Photo ids of the coaches who chose to show theirs, by SLA ID. Empty until db/member_dashboard.sql is re-applied. */
+export async function coachPhotos(ids: string[]): Promise<Map<string, string>> {
+  if (MOCK || !sql || !ids.length) return new Map();
+  const rows = await sql<{ slaa_id: string; photo: string }[]>`SELECT * FROM web.coach_photos(${ids}::text[])`.catch(() => []);
+  return new Map(rows.map((r) => [r.slaa_id, r.photo]));
 }

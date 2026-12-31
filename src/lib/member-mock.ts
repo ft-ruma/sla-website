@@ -265,7 +265,7 @@ export function emailResetRequest(r: { identifier: string; fullName: string; pho
 // Enough sample data for /account after a mock sign-in. Mutations update
 // this store until the server restarts.
 
-type MockPrivacy = Partial<Record<"hide_profile" | "hide_club" | "hide_birth_year" | "hide_results", boolean>>;
+type MockPrivacy = Partial<Record<"hide_profile" | "hide_club" | "hide_birth_year" | "hide_results" | "show_photo", boolean>>;
 type MockEvent = {
   code: string; priority: number; pb: string | null; pb_year: number | null;
   competition: string | null; verified: boolean; place: number | null; field: number | null;
@@ -303,7 +303,7 @@ type MockCoachView = {
   past_count: number;
 };
 export type MockDashboard = {
-  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; results_history?: boolean; privacy: MockPrivacy;
+  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; results_history?: boolean; privacy: MockPrivacy; photo?: boolean;
   events: MockEvent[]; marks: MockMark[]; coaches: MockCoachLink[]; coach: MockCoachView | null;
 };
 
@@ -341,7 +341,7 @@ const dashboards: Map<string, MockDashboard> = ((globalThis as unknown as { memb
     events: [], marks: [], coaches: [], coach: null,
   }],
   [coachId, {
-    slaa_id: coachId, is_athlete: false, is_coach: true, privacy: {},
+    slaa_id: coachId, is_athlete: false, is_coach: true, privacy: {}, photo: true,
     events: [], marks: [], coaches: [],
     coach: {
       requests: [

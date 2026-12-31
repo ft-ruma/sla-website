@@ -5,13 +5,25 @@ import { eventLabel } from "@/components/Dashboard";
 import type { Dict } from "@/lib/dict/en";
 import { DISTRICTS, districtName } from "@/lib/districts";
 import { fill, type Lang } from "@/lib/i18n";
-import { directorySearch } from "@/lib/member-dashboard";
+import { coachPhotos, directorySearch } from "@/lib/member-dashboard";
 
 // Searchable list of verified athletes and coaches. The database applies each
 // member's privacy switches and the under-18 rules before anything reaches
 // this page.
 
 const INPUT = "h-11 border border-line bg-white px-3 text-sm outline-none focus:border-ink";
+
+/** The coach's photo if they chose to show it, otherwise their initials. The name is beside it. */
+function CoachPhoto({ id, name }: { id?: string; name: string }) {
+  const box = "size-18 shrink-0 rounded-2xl";
+  if (id) {
+    // eslint-disable-next-line @next/next/no-img-element -- already resized by the route
+    return <img src={`/api/coach-photo/${id}`} alt="" width={72} height={72} loading="lazy" className={`${box} bg-line object-cover`} />;
+  }
+  const words = name.split(/[\s.]+/).filter(Boolean);
+  const letters = [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => [...(w ?? "")][0] ?? "").join("");
+  return <span aria-hidden className={`${box} flex items-center justify-center bg-brand text-xl font-black text-white`}>{letters.toUpperCase()}</span>;
+}
 
 export async function Directory({ lang, t, role, path, search }: {
   lang: Lang; t: Dict; role: "athlete" | "coach"; path: string; search: Record<string, string | undefined>;
@@ -20,6 +32,7 @@ export async function Directory({ lang, t, role, path, search }: {
   const district = (DISTRICTS as readonly string[]).includes(search.district ?? "") ? search.district! : "";
   const page = Math.min(500, Math.max(1, parseInt(search.page ?? "1", 10) || 1));
   const { rows, total } = await directorySearch(q, role, district, page).catch(() => ({ rows: [], total: 0 }));
+  const photos = role === "coach" ? await coachPhotos(rows.map((m) => m.slaa_id)) : null;
   const href = (p: number) =>
     `${path}?${new URLSearchParams(Object.entries({ q, district, page: String(p) }).filter(([, v]) => v))}`;
 
@@ -43,8 +56,13 @@ export async function Directory({ lang, t, role, path, search }: {
           {rows.map((m) => (
             <li key={m.slaa_id}>
               <Card className="flex h-full flex-col gap-2 p-5">
-                <Link href={`/${lang}/athlete/${m.slaa_id}`} className="font-bold hover:text-accent">{m.display_name}</Link>
-                <p className="font-mono text-xs font-bold tracking-wider text-brand">{m.slaa_id}</p>
+                <div className="flex items-center gap-4">
+                  {photos && <CoachPhoto id={photos.get(m.slaa_id)} name={m.display_name} />}
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <Link href={`/${lang}/athlete/${m.slaa_id}`} className="font-bold [overflow-wrap:anywhere] hover:text-accent">{m.display_name}</Link>
+                    <p className="font-mono text-xs font-bold tracking-wider text-brand">{m.slaa_id}</p>
+                  </div>
+                </div>
                 <p className="text-sm text-muted">
                   {[districtName(lang, m.district), m.birth_year && fill(t.dirBorn, { year: String(m.birth_year) }), m.club_name]
                     .filter(Boolean).join(" · ")}

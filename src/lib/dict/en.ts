@@ -372,6 +372,7 @@ export const en = {
   dashHideClub: "Hide my club and school",
   dashHideBirthYear: "Hide my year of birth",
   dashHideResults: "Hide my events and personal bests",
+  dashShowPhoto: "Show my profile photo on the public Coaches page",
   dashSavePrivacy: "Save privacy settings",
   dashRequestsTitle: "Athletes asking you to coach them",
   dashRequestIsChange: "moving from another coach",

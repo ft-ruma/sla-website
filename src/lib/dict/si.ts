@@ -357,6 +357,7 @@ export const si: Dict = {
   dashHideClub: "මගේ සමාජය සහ පාසල සඟවන්න",
   dashHideBirthYear: "මගේ උපන් වර්ෂය සඟවන්න",
   dashHideResults: "මගේ ඉසව් සහ පුද්ගලික වාර්තා සඟවන්න",
+  dashShowPhoto: "පොදු පුහුණුකරුවන්ගේ පිටුවේ මගේ පැතිකඩ ඡායාරූපය පෙන්වන්න",
   dashSavePrivacy: "පෞද්ගලිකත්ව සැකසුම් සුරකින්න",
   dashRequestsTitle: "ඔබට පුහුණු කරන ලෙස ඉල්ලන ක්‍රීඩකයන්",
   dashRequestIsChange: "වෙනත් පුහුණුකරුවෙකුගෙන් මාරු වෙමින්",

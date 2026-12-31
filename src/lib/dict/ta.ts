@@ -357,6 +357,7 @@ export const ta: Dict = {
   dashHideClub: "எனது கழகம் மற்றும் பள்ளியை மறை",
   dashHideBirthYear: "எனது பிறந்த ஆண்டை மறை",
   dashHideResults: "எனது நிகழ்ச்சிகளையும் சாதனைகளையும் மறை",
+  dashShowPhoto: "பொதுப் பயிற்றுநர்கள் பக்கத்தில் எனது சுயவிவரப் படத்தைக் காட்டு",
   dashSavePrivacy: "தனியுரிமை அமைப்புகளைச் சேமி",
   dashRequestsTitle: "உங்களைப் பயிற்றுவிக்கக் கேட்கும் வீரர்கள்",
   dashRequestIsChange: "வேறு பயிற்றுநரிடமிருந்து மாறுகிறார்",

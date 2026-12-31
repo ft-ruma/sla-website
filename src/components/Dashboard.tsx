@@ -756,6 +756,7 @@ export function PrivacyCard({ lang, t, d }: { lang: Lang; t: Dict; d: Dashboard 
     ["hide_club", t.dashHideClub],
     ["hide_birth_year", t.dashHideBirthYear],
     ["hide_results", t.dashHideResults],
+    ...(d.photo ? [["show_photo", t.dashShowPhoto] as [PrivacyKey, string]] : []),
   ];
   return (
     <div id={`privacy-${d.slaa_id}`} className="scroll-mt-28">
