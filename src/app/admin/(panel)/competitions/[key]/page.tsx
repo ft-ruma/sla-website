@@ -59,10 +59,9 @@ export default async function EditCompetition({ params, searchParams }: {
             </label>
             <label className={LABEL}>Venue *<input name="venue" required defaultValue={c?.venue} maxLength={150} className={INPUT} /></label>
             <label className={LABEL}>
-              District *
-              <select name="district" defaultValue={c?.district ?? "Colombo"} className={INPUT}>
-                {DISTRICTS.map((d) => <option key={d}>{d}</option>)}
-              </select>
+              District, or the country for a meet abroad *
+              <input name="district" required list="districts" defaultValue={c?.district ?? "Colombo"} maxLength={80} className={INPUT} />
+              <datalist id="districts">{DISTRICTS.map((d) => <option key={d} value={d} />)}</datalist>
             </label>
             <label className={LABEL}>First day *<input type="date" name="start" required defaultValue={c?.start} className={INPUT} /></label>
             <label className={LABEL}>Last day<input type="date" name="end" defaultValue={c?.end} className={INPUT} /></label>
@@ -90,6 +89,9 @@ export default async function EditCompetition({ params, searchParams }: {
           <p className="-mt-2 text-sm text-muted">
             One athlete per line, in finishing order: <code className="rounded bg-sand px-1.5 py-0.5 text-xs">athlete, club, mark, wind</code>.
             Marks as you would write them: 10.21, 1:52.30, 7.68, 5400. Wind is optional. You can paste straight from a spreadsheet.
+            If some places are left out (only our athletes at a meet abroad), start the line with the place:{" "}
+            <code className="rounded bg-sand px-1.5 py-0.5 text-xs">3. athlete, club, mark</code>. Write a relay as{" "}
+            <code className="rounded bg-sand px-1.5 py-0.5 text-xs">Sri Lanka (runner / runner / runner / runner), Sri Lanka, 40.00</code>.
             Empty a box to remove that list.
           </p>
           {blocks.map((b, i) => (

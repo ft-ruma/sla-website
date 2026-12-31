@@ -188,6 +188,8 @@ BEGIN
     -- a coach with a registration photo may choose to show it publicly
     'photo', is_coach AND EXISTS (SELECT 1 FROM coach_document
       WHERE coach_id = p_slaa_id AND kind = 'photo' AND attached_at IS NOT NULL),
+    -- coaches can add, change or remove it from their account
+    'photo_upload', is_coach,
     'events', CASE WHEN is_athlete THEN events_of(p_slaa_id) ELSE '[]'::jsonb END,
     'marks', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'id', s.id, 'event', s.event_code, 'mark', s.mark, 'year', s.mark_year, 'competition', s.competition,
@@ -539,8 +541,49 @@ SET search_path = slaa, web_auth, pg_temp AS $$
   SELECT data FROM coach_document WHERE id = p_id AND id = public_photo(coach_id)
 $$;
 
-REVOKE ALL ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid) TO web_reader;
+-- A coach's own photo, for their settings page (public or not).
+CREATE OR REPLACE FUNCTION web.member_photo(p_token_hash text, p_slaa_id text)
+RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = slaa, web_auth, pg_temp AS $$
+  SELECT data FROM coach_document
+  WHERE owns(p_token_hash, p_slaa_id) AND coach_id = p_slaa_id AND kind = 'photo' AND attached_at IS NOT NULL
+$$;
+
+-- Add or change it (the website sends a small JPEG it made itself), or remove
+-- it (p_data NULL), which also turns "show_photo" off. At most 10 changes a
+-- day. Result: 'ok' | 'failed' | 'invalid' | 'limited'.
+CREATE OR REPLACE FUNCTION web.member_set_photo(p_token_hash text, p_slaa_id text, p_data bytea)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = slaa, web_auth, pg_temp AS $$
+BEGIN
+  IF NOT owns(p_token_hash, p_slaa_id) THEN RETURN 'failed'; END IF;
+  -- one change at a time
+  PERFORM 1 FROM coach WHERE slaa_id = p_slaa_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'failed'; END IF;
+  IF p_data IS NOT NULL AND (length(p_data) NOT BETWEEN 4 AND 3145728 OR substring(p_data FROM 1 FOR 3) <> '\xffd8ff'::bytea) THEN
+    RETURN 'invalid';
+  END IF;
+  IF p_data IS NOT NULL AND (SELECT count(*) FROM audit_log WHERE slaa_id = p_slaa_id AND action = 'photo_changed'
+        AND at > now() - interval '1 day') >= 10 THEN
+    RETURN 'limited';
+  END IF;
+  DELETE FROM coach_document WHERE coach_id = p_slaa_id AND kind = 'photo';
+  IF p_data IS NULL THEN
+    UPDATE member SET privacy = privacy - 'show_photo' WHERE slaa_id = p_slaa_id;
+  ELSE
+    INSERT INTO coach_document (upload_key, coach_id, kind, file_name, content_type, size_bytes, sha256, data, attached_at)
+    VALUES ('account:' || p_slaa_id, p_slaa_id, 'photo', 'photo.jpg', 'image/jpeg', length(p_data),
+            encode(sha256(p_data), 'hex'), p_data, now());
+  END IF;
+  INSERT INTO audit_log (actor, action, slaa_id, details)
+  VALUES ('coach:' || p_slaa_id, CASE WHEN p_data IS NULL THEN 'photo_removed' ELSE 'photo_changed' END, p_slaa_id, '{}');
+  RETURN 'ok';
+END $$;
+
+REVOKE ALL ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid), web.member_photo(text, text),
+  web.member_set_photo(text, text, bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION web.coach_photos(text[]), web.coach_photo(uuid), web.member_photo(text, text),
+  web.member_set_photo(text, text, bytea) TO web_reader;
 
 REVOKE ALL ON FUNCTION
   web.member_dashboard(text, text),

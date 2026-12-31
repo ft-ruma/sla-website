@@ -303,7 +303,7 @@ type MockCoachView = {
   past_count: number;
 };
 export type MockDashboard = {
-  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; results_history?: boolean; privacy: MockPrivacy; photo?: boolean;
+  slaa_id: string; is_athlete: boolean; is_coach: boolean; mark_options?: boolean; spec_ranks?: boolean; results_history?: boolean; privacy: MockPrivacy; photo?: boolean; photo_upload?: boolean;
   events: MockEvent[]; marks: MockMark[]; coaches: MockCoachLink[]; coach: MockCoachView | null;
 };
 
@@ -341,7 +341,7 @@ const dashboards: Map<string, MockDashboard> = ((globalThis as unknown as { memb
     events: [], marks: [], coaches: [], coach: null,
   }],
   [coachId, {
-    slaa_id: coachId, is_athlete: false, is_coach: true, privacy: {}, photo: true,
+    slaa_id: coachId, is_athlete: false, is_coach: true, privacy: {}, photo: true, photo_upload: true,
     events: [], marks: [], coaches: [],
     coach: {
       requests: [
@@ -404,6 +404,14 @@ export function setPrivacy(tokenHash: string, slaaId: string, privacy: MockPriva
   if (!d) return false;
   d.privacy = { ...privacy };
   return true;
+}
+
+export function setPhoto(tokenHash: string, slaaId: string, photo: boolean) {
+  const d = ownedBoard(tokenHash, slaaId);
+  if (!d?.is_coach) return "failed" as const;
+  d.photo = photo;
+  if (!photo) delete d.privacy.show_photo;
+  return "ok" as const;
 }
 
 export function submitMark(tokenHash: string, slaaId: string, event: string, mark: string, year: number, competition: string,

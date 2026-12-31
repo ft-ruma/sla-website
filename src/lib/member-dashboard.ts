@@ -91,6 +91,8 @@ export type Dashboard = {
   privacy: Partial<Record<PrivacyKey, boolean>>;
   /** A coach with a registration photo; missing until db/member_dashboard.sql is re-applied. */
   photo?: boolean;
+  /** Coaches can add or change it here; missing until db/member_dashboard.sql is re-applied. */
+  photo_upload?: boolean;
   events: EventRow[];
   marks: MarkRow[];
   coaches: CoachLink[];
@@ -203,6 +205,23 @@ export async function directorySearch(q: string, role: string, district: string,
   const rows = await sql<DirectoryEntry[]>`
     SELECT * FROM web.directory_search(${q}, ${role}, ${district}, ${size}, ${(page - 1) * size})`;
   return { rows, total: Number(rows[0]?.total ?? 0) };
+}
+
+/** The signed-in coach's own photo, or null. */
+export async function ownPhoto(slaaId: string): Promise<Buffer | null> {
+  const { hash, db } = await session();
+  if (MOCK) return null;
+  const [row] = await db!<{ data: Buffer | null }[]>`SELECT web.member_photo(${hash}, ${slaaId}) AS data`;
+  return row?.data ?? null;
+}
+
+/** Saves a JPEG as the coach's photo, or removes it (null). */
+export async function setPhoto(slaaId: string, jpeg: Buffer | null) {
+  const { hash, db } = await session();
+  if (MOCK) return mock.setPhoto(hash, slaaId, jpeg !== null);
+  const [row] = await db!<{ r: "ok" | "failed" | "invalid" | "limited" }[]>`
+    SELECT web.member_set_photo(${hash}, ${slaaId}, ${jpeg}::bytea) AS r`;
+  return row?.r ?? "failed";
 }
 
 /** Photo ids of the coaches who chose to show theirs, by SLA ID. Empty until db/member_dashboard.sql is re-applied. */

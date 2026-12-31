@@ -1,6 +1,7 @@
 import type { Performance } from "@/content/types";
 import type { Dict } from "@/lib/dict/en";
 import { formatMark, formatWind, getEvent } from "@/lib/events";
+import { relayTeam } from "@/lib/records";
 
 /** Places, names and marks for one event, as a readable table on any screen size. */
 export function ResultTable({ event, rows, t, extra }: {
@@ -25,14 +26,18 @@ export function ResultTable({ event, rows, t, extra }: {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {rows.map((r, i) => {
+            const place = r.place ?? i + 1;
+            const { name, members } = relayTeam(r.athlete);
+            return (
             <tr key={`${r.athlete}-${i}`} className="border-b border-line/70 last:border-0 hover:bg-paper/60">
               <td className="py-3 pr-2">
                 <span className={`grid size-7 place-items-center rounded-full text-xs font-bold tabular ${
-                  i === 0 ? "bg-gold text-night" : i < 3 ? "bg-black/8 text-ink" : "text-muted"}`}>{i + 1}</span>
+                  place === 1 ? "bg-gold text-night" : place <= 3 ? "bg-black/8 text-ink" : "text-muted"}`}>{place}</span>
               </td>
               <td className="py-3 pr-3">
-                <span className="font-semibold">{r.athlete}</span>
+                <span className="font-semibold">{name}</span>
+                {members && <span className="block text-xs text-muted">{members}</span>}
                 <span className="block text-xs text-muted sm:hidden">{r.club}</span>
               </td>
               <td className="hidden py-3 pr-3 text-muted sm:table-cell">{r.club}</td>
@@ -40,7 +45,8 @@ export function ResultTable({ event, rows, t, extra }: {
               {showWind && <td className="py-3 pr-3 text-right font-mono text-xs text-muted tabular">{formatWind(r.wind)}</td>}
               {extra && <td className="hidden py-3 text-xs text-muted md:table-cell">{extra.cell(i)}</td>}
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

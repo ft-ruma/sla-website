@@ -75,4 +75,27 @@ describe.skipIf(!url || !existsSync(migrations))("coach photos in the database",
     const [{ d }] = await app<{ d: { photo: boolean } }[]>`SELECT web.member_dashboard('tok', ${ID}) AS d`;
     expect(d.photo).toBe(true);
   });
+
+  it("lets a coach change and remove their own photo only", async () => {
+    const set = async (token: string, data: Buffer | null) =>
+      (await app<{ r: string }[]>`SELECT web.member_set_photo(${token}, ${ID}, ${data}::bytea) AS r`)[0].r;
+    const own = async (token: string) => (await app<{ d: Buffer | null }[]>`SELECT web.member_photo(${token}, ${ID}) AS d`)[0].d;
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 1, 2]);
+    expect(await set("stranger", jpeg)).toBe("failed");
+    expect(await own("stranger")).toBeNull();
+    expect(await set("tok", Buffer.from("%PDF-1.4"))).toBe("invalid");
+    await privacy({ show_photo: true });
+    expect(await set("tok", jpeg)).toBe("ok");
+    expect((await own("tok"))?.equals(jpeg)).toBe(true);
+    const [current] = await listed();
+    expect((await bytes(current))?.equals(jpeg)).toBe(true);
+    expect(await bytes(photo)).toBeNull(); // the old one is gone
+    // removing it also turns the switch off, so a later photo starts private
+    expect(await set("tok", null)).toBe("ok");
+    expect(await set("tok", jpeg)).toBe("ok");
+    expect(await listed()).toEqual([]);
+    expect(await admin`SELECT 1 FROM slaa.coach_document WHERE kind = 'certificate'`).toHaveLength(1);
+    for (let i = 0; i < 8; i++) expect(await set("tok", jpeg)).toBe("ok");
+    expect(await set("tok", jpeg)).toBe("limited");
+  });
 });

@@ -32,7 +32,8 @@ const split = (line: string) => (line.includes("\t") ? line.split("\t") : line.s
 /**
  * One athlete per line: "athlete, club, mark, wind" for results, and
  * "athlete, club, mark, wind, date, competition" for rankings. Tabs work too
- * (pasted from a spreadsheet). Returns the rows and any lines it could not read.
+ * (pasted from a spreadsheet). A result line may start with the place, as in
+ * "3. K. D. Perera, ...", for a list that leaves some places out. Returns the rows and any lines it could not read.
  */
 export function parseRows(code: string, text: string, kind: "result"): { rows: Performance[]; errors: string[] };
 export function parseRows(code: string, text: string, kind: "ranking"): { rows: RankingEntry[]; errors: string[] };
@@ -40,7 +41,9 @@ export function parseRows(code: string, text: string, kind: "result" | "ranking"
   const rows: (Performance | RankingEntry)[] = [];
   const errors: string[] = [];
   text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, i) => {
-    const [athlete, club = "", markText = "", windText, date, competition] = split(line);
+    const numbered = kind === "result" ? line.match(/^(\d{1,3})[.)]\s+(.+)$/) : null;
+    const place = numbered ? Number(numbered[1]) : undefined;
+    const [athlete, club = "", markText = "", windText, date, competition] = split(numbered ? numbered[2] : line);
     const mark = parseMarkInput(code, markText);
     const wind = parseWind(windText);
     const badDate = kind === "ranking" && !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "");
@@ -48,7 +51,7 @@ export function parseRows(code: string, text: string, kind: "result" | "ranking"
       errors.push(`Line ${i + 1}: ${line}`);
       return;
     }
-    const base: Performance = { athlete: athlete.slice(0, 120), club: club.slice(0, 120), mark, ...(wind !== undefined ? { wind } : {}) };
+    const base: Performance = { athlete: athlete.slice(0, 120), club: club.slice(0, 120), mark, ...(wind !== undefined ? { wind } : {}), ...(place ? { place } : {}) };
     rows.push(kind === "ranking" ? { ...base, date: date!, competition: competition!.slice(0, 120) } : base);
   });
   return { rows, errors };
@@ -57,7 +60,7 @@ export function parseRows(code: string, text: string, kind: "result" | "ranking"
 /** Rows back into the same text, for the edit form. */
 export function rowsToText(code: string, rows: (Performance & Partial<RankingEntry>)[], kind: "result" | "ranking") {
   return rows.map((r) => {
-    const parts = [r.athlete, r.club, formatMark(code, r.mark), r.wind !== undefined ? formatWind(r.wind) : ""];
+    const parts = [r.place ? `${r.place}. ${r.athlete}` : r.athlete, r.club, formatMark(code, r.mark), r.wind !== undefined ? formatWind(r.wind) : ""];
     if (kind === "ranking") parts.push(r.date ?? "", r.competition ?? "");
     return parts.join(", ");
   }).join("\n");

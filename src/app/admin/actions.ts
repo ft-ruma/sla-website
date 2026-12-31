@@ -10,7 +10,6 @@ import type {
 } from "@/content/types";
 import * as cms from "@/lib/cms-admin";
 import { changeOwnPassword, encodePassword, requireEditor, signIn, signOut } from "@/lib/cms-auth";
-import { DISTRICTS } from "@/lib/districts";
 import { EVENTS } from "@/lib/events";
 import type { L10n } from "@/lib/i18n";
 import { parseRows } from "@/lib/mark-input";
@@ -134,7 +133,7 @@ export async function saveCompetition(form: FormData) {
   const district = field(form, "district");
   const deadline = field(form, "entryDeadline", 10);
   if (!name.en || !DATE.test(start) || !DATE.test(end) || end < start || !COMP_CATEGORIES.includes(category)
-      || !(DISTRICTS as readonly string[]).includes(district) || (deadline && !DATE.test(deadline))) {
+      || !district || district.length > 80 || (deadline && !DATE.test(deadline))) {
     back(`/admin/competitions/${existing || "new"}`, "missing");
   }
   const key = existing || slugify(`${name.en} ${start.slice(0, 4)}`);

@@ -75,6 +75,7 @@ export default async function CompetitionPage({ params }: Params) {
           <SectionHeading title={t.resultsHeading} />
           {c.results?.length ? (
             <div className="flex flex-col gap-5">
+              {c.results.some((r) => r.rows.some((x, i) => (x.place ?? i + 1) > i + 1)) && <Notice>{t.resultsPartial}</Notice>}
               {c.results.map((r) => (
                 <Card key={`${r.event}-${r.gender}`} className="p-5 sm:p-6">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { DEFAULT_LANG, isLang } from "./i18n";
 import { EVENT_SPECS } from "./event-specs";
 import * as d from "./member-dashboard";
+import { photoJpeg } from "./photo";
 import { isValidSlaaId } from "./slaa-id";
 
 // Dashboard forms. Each one acts on one of the signed-in member's records
@@ -11,6 +12,7 @@ import { isValidSlaaId } from "./slaa-id";
 // short message that the page shows above that record.
 
 export type DashMessage =
+  | "photoSaved" | "photoRemoved" | "photoBad" | "photoLimited"
   | "privacySaved" | "markSent" | "markSentSla" | "markNoSpec" | "markNoCompetition" | "markInvalid" | "markLimited" | "markWithdrawn"
   | "coachRequested" | "coachUnknown" | "coachSelf" | "coachAlready" | "coachLimited" | "coachCancelled"
   | "linkAccepted" | "linkDeclined" | "pastConfirmed" | "pastDeclined" | "markApproved" | "markRejected" | "pbConfirmed" | "failed";
@@ -20,6 +22,7 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "").tri
 /** The dashboard page each result belongs to, so the member lands back where they were. */
 const VIEW_OF: Partial<Record<DashMessage, string>> = {
   privacySaved: "settings",
+  photoSaved: "settings", photoRemoved: "settings", photoBad: "settings", photoLimited: "settings",
   markSent: "performance", markSentSla: "performance", markNoSpec: "performance", markNoCompetition: "performance",
   markInvalid: "performance", markLimited: "performance", markWithdrawn: "performance",
   coachRequested: "coaches", coachUnknown: "coaches", coachSelf: "coaches", coachAlready: "coaches",
@@ -56,6 +59,18 @@ export async function savePrivacy(form: FormData) {
   const privacy = Object.fromEntries(d.PRIVACY_KEYS.map((k) => [k, form.get(k) === "on"]));
   const ok = await attempt(form, id, () => d.setPrivacy(id, privacy));
   back(form, ok ? "privacySaved" : "failed", id);
+}
+
+/** A coach adds, changes or removes their profile photo. */
+export async function savePhoto(form: FormData) {
+  const id = record(form);
+  const remove = field(form, "remove") === "1";
+  const file = form.get("photo");
+  const jpeg = !remove && file instanceof File ? await photoJpeg(file) : null;
+  if (!remove && !jpeg) back(form, "photoBad", id);
+  const result = await attempt(form, id, () => d.setPhoto(id, jpeg));
+  back(form, result === "ok" ? (remove ? "photoRemoved" : "photoSaved")
+    : result === "limited" ? "photoLimited" : result === "invalid" ? "photoBad" : "failed", id);
 }
 
 export async function sendMark(form: FormData) {

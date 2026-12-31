@@ -202,6 +202,12 @@ describe("admin mark input", () => {
     ]);
     expect(errors).toEqual(["Line 3: broken line"]);
     expect(rowsToText("100m", rows, "result")).toBe("K. D. Perera, Army, 10.21, +1.4\nM. R. Fernando, Navy, 10.35, ");
+    // only our athletes at a meet abroad: the line keeps the place, and a relay its runners
+    const abroad = "3. Saad Jamaldeen, Sri Lanka, 10.57, \n2. Sri Lanka (A. One / B. Two), Sri Lanka, 40.00, ";
+    const placed = parseRows("4x100m", abroad, "result");
+    expect(placed.rows.map((r) => r.place)).toEqual([3, 2]);
+    expect(placed.rows[0].athlete).toBe("Saad Jamaldeen");
+    expect(rowsToText("4x100m", placed.rows, "result")).toBe(abroad);
     const ranking = parseRows("LJ", "A. S. Kumara, Air Force, 7.68, +0.9, 2026-07-12, Air Force Open", "ranking");
     expect(ranking.rows[0]).toMatchObject({ mark: 7680, date: "2026-07-12", competition: "Air Force Open" });
   });

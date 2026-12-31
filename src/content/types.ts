@@ -37,6 +37,8 @@ export type Performance = {
   /** Milliseconds, millimetres or points; see lib/events.ts. */
   mark: number;
   wind?: number;
+  /** Place in the full event, when the list leaves some places out (only our athletes at a meet abroad). */
+  place?: number;
 };
 
 export type EventResults = {

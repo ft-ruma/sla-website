@@ -6,6 +6,7 @@ import { AthleteDashboard, CoachDashboard, PrivacyCard } from "@/components/Dash
 import {
   AthleteOverview, HistoryView, PortalHeading, PortalHero, ProfileView,
 } from "@/components/MemberPortal";
+import { PhotoCard } from "@/components/PhotoCard";
 import { MeetEntries } from "@/components/MeetEntries";
 import { PortalShell } from "@/components/PortalShell";
 import { portalViews, type PortalView } from "@/components/portal-nav";
@@ -27,10 +28,16 @@ export async function generateMetadata({ params }: LangParams) {
 }
 
 const GOOD: (DashMessage | EntryMessage)[] = [
-  "privacySaved", "markSent", "markSentSla", "markWithdrawn", "coachRequested", "coachCancelled",
+  "photoSaved", "photoRemoved", "privacySaved", "markSent", "markSentSla", "markWithdrawn", "coachRequested", "coachCancelled",
   "linkAccepted", "linkDeclined", "pastConfirmed", "pastDeclined", "markApproved", "markRejected", "pbConfirmed",
   "entrySaved", "entryWithdrawn",
 ];
+
+/** Only the words the photo card needs go to the browser. */
+const photoText = (t: Dict) => ({
+  title: t.photoTitle, hint: t.photoHint, shown: t.photoShown, add: t.photoAdd, change: t.photoChange,
+  remove: t.photoRemove, bad: t.dashMsg_photoBad, saving: t.photoSaving,
+});
 
 export default async function AccountPage({
   params,
@@ -104,6 +111,9 @@ export default async function AccountPage({
       settings: (
         <div className="stagger flex flex-col gap-6">
           <PortalHeading title={t.portalNavSettings} t={t} />
+          {d?.photo_upload && (
+            <PhotoCard lang={lang} slaaId={d.slaa_id} hasPhoto={!!d.photo} shown={!!d.privacy?.show_photo} name={r.display_name} text={photoText(t)} />
+          )}
           {d && <PrivacyCard lang={lang} t={t} d={d} />}
           <div className="portal-card">
             <h2 className="portal-h2">{t.passwordTitle}</h2>
